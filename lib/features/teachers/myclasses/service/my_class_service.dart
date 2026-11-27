@@ -14,7 +14,9 @@ class MyClassService {
   Future<List<MyClassModel>> fetchTeacherClasses() async {
     try {
       final response = await _httpHelper.get(ApiEndpoints.teacherClasses);
-      debugPrint('📥 Teacher Classes Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Teacher Classes Response: ${response.data}');
+      }
 
       if (response.isSuccess && response.data != null) {
         final resData = response.data;
@@ -30,7 +32,9 @@ class MyClassService {
 
       return [];
     } catch (e) {
-      debugPrint('❌ Error fetching teacher classes: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching teacher classes: $e');
+      }
       rethrow;
     }
   }
@@ -42,7 +46,9 @@ class MyClassService {
     try {
       final endpoint = ApiEndpoints.teacherClassLessonPlan(assignmentId);
       final response = await _httpHelper.get(endpoint);
-      debugPrint('📥 Class Lesson Plan Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Class Lesson Plan Response: ${response.data}');
+      }
 
       if (response.isSuccess && response.data != null) {
         final resData = response.data;
@@ -53,7 +59,9 @@ class MyClassService {
 
       return const ClassLessonPlanResponse();
     } catch (e) {
-      debugPrint('❌ Error fetching class lesson plan: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching class lesson plan: $e');
+      }
       rethrow;
     }
   }
@@ -91,7 +99,9 @@ class MyClassService {
 
       throw Exception(response.error ?? 'Failed to add chapter');
     } catch (e) {
-      debugPrint('❌ Error adding chapter: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error adding chapter: $e');
+      }
       rethrow;
     }
   }
@@ -134,7 +144,9 @@ class MyClassService {
 
       throw Exception(response.error ?? 'Failed to add topic');
     } catch (e) {
-      debugPrint('❌ Error adding topic: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error adding topic: $e');
+      }
       rethrow;
     }
   }
@@ -173,7 +185,9 @@ class MyClassService {
 
       throw Exception(response.error ?? 'Failed to update $type');
     } catch (e) {
-      debugPrint('❌ Error updating $type: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error updating $type: $e');
+      }
       rethrow;
     }
   }
@@ -192,7 +206,9 @@ class MyClassService {
 
       throw Exception(response.error ?? 'Failed to delete $type');
     } catch (e) {
-      debugPrint('❌ Error deleting $type: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error deleting $type: $e');
+      }
       rethrow;
     }
   }

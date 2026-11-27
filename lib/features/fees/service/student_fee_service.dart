@@ -1,7 +1,7 @@
 import 'dart:convert';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/t_http_helper.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../core/storage/secure_storage_service.dart';
 import '../model/student_fee_model.dart';
 
 class StudentFeeService {
@@ -21,7 +21,10 @@ class StudentFeeService {
           final rawPayload = (map['data'] != null && map['data'] is Map) ? map['data'] : map;
           if (rawPayload is Map) {
             try {
-              LocalStorage().saveData('cached_student_fees', jsonEncode(rawPayload));
+              await SecureStorageService().write(
+                'cached_student_fees',
+                jsonEncode(rawPayload),
+              );
             } catch (_) {}
             return StudentFeesResponse.fromJson(Map<String, dynamic>.from(rawPayload));
           }
@@ -35,8 +38,10 @@ class StudentFeeService {
         invoiceItems: [],
       );
     } catch (e) {
-      final cachedStr = LocalStorage().getDataSync('cached_student_fees');
-      if (cachedStr is String && cachedStr.isNotEmpty) {
+      final cachedStr =
+          SecureStorageService().read('cached_student_fees') ??
+          await SecureStorageService().readAsync('cached_student_fees');
+      if (cachedStr != null && cachedStr.isNotEmpty) {
         try {
           final decoded = jsonDecode(cachedStr) as Map<String, dynamic>;
           return StudentFeesResponse.fromJson(decoded);

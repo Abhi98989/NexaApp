@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app.dart';
+import '../../shared/enums/user_role.dart';
 import '../../features/auth/provider/auth_provider.dart';
 import '../../features/auth/presentation/screens/explore_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -110,6 +111,54 @@ class AppRouter {
     forgotPassword,
   };
 
+  static const Set<UserRole> _adminTeacherRoles = {
+    UserRole.superAdmin,
+    UserRole.schoolAdmin,
+    UserRole.teacher,
+  };
+
+  static const Set<UserRole> _staffRoles = {
+    UserRole.superAdmin,
+    UserRole.schoolAdmin,
+    UserRole.teacher,
+    UserRole.librarian,
+    UserRole.accountant,
+  };
+
+  static const Set<UserRole> _studentParentRoles = {
+    UserRole.student,
+    UserRole.parent,
+  };
+
+  static const Map<String, Set<UserRole>> _routeRoleGuards = {
+    manageLeave: _adminTeacherRoles,
+    createHomework: _adminTeacherRoles,
+    teacherTimetable: _adminTeacherRoles,
+    examModule: _staffRoles,
+    teacherStudents: _staffRoles,
+    myClasses: _staffRoles,
+    attendance: _staffRoles,
+    viewClass: _staffRoles,
+    classChapters: _staffRoles,
+    chapterDetails: _staffRoles,
+    syllabusOverview: _staffRoles,
+    homework: _staffRoles,
+    studentFees: _studentParentRoles,
+    studentTimetable: _studentParentRoles,
+    studyPlanner: _studentParentRoles,
+    studentProgress: _studentParentRoles,
+    studentAssignments: _studentParentRoles,
+    studentAttendance: _studentParentRoles,
+    studentExams: _studentParentRoles,
+    studentTeachers: _studentParentRoles,
+  };
+
+  static bool _isRouteAllowedForRole(String? routeName, UserRole role) {
+    final allowedRoles = _routeRoleGuards[routeName];
+    if (allowedRoles == null) return true;
+    return allowedRoles.contains(role);
+  }
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     if (!_publicRoutes.contains(settings.name)) {
       final context = appNavigatorKey.currentContext;
@@ -123,6 +172,12 @@ class AppRouter {
             return MaterialPageRoute(
               builder: (_) => const LoginScreen(),
               settings: const RouteSettings(name: login),
+            );
+          }
+          if (!_isRouteAllowedForRole(settings.name, authProvider.userRole)) {
+            return MaterialPageRoute(
+              builder: (_) => const DashboardScreen(),
+              settings: const RouteSettings(name: dashboard),
             );
           }
         } catch (_) {}

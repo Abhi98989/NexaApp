@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../core/storage/secure_storage_service.dart';
 import '../../../shared/enums/user_role.dart';
 import '../model/profile_model.dart';
 import '../model/student_profile_model.dart';
@@ -23,17 +23,17 @@ class ProfileProvider extends ChangeNotifier {
 
   void _hydrateFromCache() {
     try {
-      final cachedStr = LocalStorage().getDataSync('cached_user_profile');
-      if (cachedStr is String && cachedStr.isNotEmpty) {
+      final cachedStr = SecureStorageService().read('cached_user_profile');
+      if (cachedStr != null && cachedStr.isNotEmpty) {
         final decoded = jsonDecode(cachedStr) as Map<String, dynamic>;
         _profile = UserProfile.fromJson(decoded);
         _hasFetched = true;
       }
 
-      final cachedStudentStr = LocalStorage().getDataSync(
+      final cachedStudentStr = SecureStorageService().read(
         'cached_student_profile',
       );
-      if (cachedStudentStr is String && cachedStudentStr.isNotEmpty) {
+      if (cachedStudentStr != null && cachedStudentStr.isNotEmpty) {
         final decoded = jsonDecode(cachedStudentStr) as Map<String, dynamic>;
         _studentProfile = StudentProfileModel.fromJson(decoded);
       }
@@ -64,7 +64,7 @@ class ProfileProvider extends ChangeNotifier {
       final fetched = await _profileRepo.getUserProfile();
       _profile = fetched;
       try {
-        LocalStorage().saveData(
+        await SecureStorageService().write(
           'cached_user_profile',
           jsonEncode(fetched.toJson()),
         );
@@ -75,7 +75,7 @@ class ProfileProvider extends ChangeNotifier {
         try {
           _studentProfile = await _profileRepo.getStudentProfile();
           if (_studentProfile != null) {
-            LocalStorage().saveData(
+            await SecureStorageService().write(
               'cached_student_profile',
               jsonEncode(_studentProfile!.toJson()),
             );
@@ -142,8 +142,8 @@ class ProfileProvider extends ChangeNotifier {
     _isLoading = false;
     _hasFetched = false;
     _isUpdating = false;
-    LocalStorage().removeData('cached_user_profile');
-    LocalStorage().removeData('cached_student_profile');
+    SecureStorageService().remove('cached_user_profile');
+    SecureStorageService().remove('cached_student_profile');
     notifyListeners();
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/t_http_helper.dart';
 import '../../../../core/storage/local_storage_service.dart';
@@ -125,6 +126,9 @@ class AuthRepoImpl implements AuthRepo {
       if (user.institution?.institutionId != null) {
         await _localStorage.saveData('institutionId', user.institution!.institutionId!);
       }
+      try {
+        await _storage.write('cached_user_profile', jsonEncode(user.toJson()));
+      } catch (_) {}
       return user;
     } else {
       throw Exception(
@@ -140,7 +144,11 @@ class AuthRepoImpl implements AuthRepo {
       final resData = response.data;
       if (resData is Map<String, dynamic> && resData['data'] != null) {
         final data = resData['data'] as Map<String, dynamic>;
-        return UserModel.fromJson(data);
+        final user = UserModel.fromJson(data);
+        try {
+          await _storage.write('cached_user_profile', jsonEncode(user.toJson()));
+        } catch (_) {}
+        return user;
       }
     }
     return null;

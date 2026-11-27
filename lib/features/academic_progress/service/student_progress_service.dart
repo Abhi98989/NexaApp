@@ -12,7 +12,9 @@ class StudentProgressService {
   Future<StudentProgressDataModel> fetchStudentProgress() async {
     try {
       final response = await _httpHelper.get(ApiEndpoints.studentProgress);
-      debugPrint('📥 Student Progress Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Student Progress Response: ${response.data}');
+      }
 
       if (response.data != null && response.data is Map) {
         final map = Map<String, dynamic>.from(response.data as Map);
@@ -35,7 +37,9 @@ class StudentProgressService {
         mySubjects: [],
       );
     } catch (e) {
-      debugPrint('❌ Error fetching student progress: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching student progress: $e');
+      }
       rethrow;
     }
   }

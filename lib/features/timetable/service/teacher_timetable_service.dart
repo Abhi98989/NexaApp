@@ -23,7 +23,9 @@ class TeacherTimetableService {
   Future<TeacherTimetableResult> fetchTimetable() async {
     try {
       final response = await _httpHelper.get(ApiEndpoints.teacherTimetable);
-      debugPrint('📥 Teacher Timetable Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Teacher Timetable Response: ${response.data}');
+      }
 
       if (response.isSuccess && response.data != null) {
         final resData = response.data;
@@ -61,7 +63,9 @@ class TeacherTimetableService {
 
       return const TeacherTimetableResult(periods: [], substitutions: []);
     } catch (e) {
-      debugPrint('❌ Error fetching teacher timetable: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching teacher timetable: $e');
+      }
       rethrow;
     }
   }

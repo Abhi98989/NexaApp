@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/ui_helpers.dart';
 import '../model/student_fee_model.dart';
 import '../service/student_fee_service.dart';
@@ -15,8 +15,8 @@ class StudentFeeProvider extends ChangeNotifier {
 
   void _hydrateFromCache() {
     try {
-      final cachedStr = LocalStorage().getDataSync('cached_student_fees');
-      if (cachedStr is String && cachedStr.isNotEmpty) {
+      final cachedStr = SecureStorageService().read('cached_student_fees');
+      if (cachedStr != null && cachedStr.isNotEmpty) {
         final decoded = jsonDecode(cachedStr) as Map<String, dynamic>;
         _feesData = StudentFeesResponse.fromJson(decoded);
       }

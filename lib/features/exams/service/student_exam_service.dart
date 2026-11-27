@@ -13,7 +13,9 @@ class StudentExamService {
   Future<StudentExamPayloadModel> fetchStudentExams() async {
     try {
       final response = await _httpHelper.get(ApiEndpoints.studentExams);
-      debugPrint('📥 Student Exams Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Student Exams Response: ${response.data}');
+      }
 
       if (response.isSuccess && response.data != null) {
         final resData = response.data;
@@ -28,7 +30,9 @@ class StudentExamService {
 
       return const StudentExamPayloadModel();
     } catch (e) {
-      debugPrint('❌ Error fetching student exams: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching student exams: $e');
+      }
       rethrow;
     }
   }
@@ -37,7 +41,9 @@ class StudentExamService {
   Future<List<StudentExamDocumentModel>> fetchStudentDocuments() async {
     try {
       final response = await _httpHelper.get(ApiEndpoints.studentExamDocuments);
-      debugPrint('📥 Student Exam Documents Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Student Exam Documents Response: ${response.data}');
+      }
 
       if (response.isSuccess && response.data != null) {
         final resData = response.data;
@@ -58,7 +64,9 @@ class StudentExamService {
 
       return [];
     } catch (e) {
-      debugPrint('❌ Error fetching student exam documents: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching student exam documents: $e');
+      }
       rethrow;
     }
   }
@@ -82,7 +90,9 @@ class StudentExamService {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ Error fetching document detail: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching document detail: $e');
+      }
       return null;
     }
   }

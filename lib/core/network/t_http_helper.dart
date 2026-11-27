@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../constants/api_endpoints.dart';
+import '../services/session_cleanup_service.dart';
 import '../storage/local_storage_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'api_response.dart';
@@ -76,26 +77,20 @@ class THttpHelper {
       }
     }
 
+    const allowedCookies = {
+      'nexa_session',
+      'nexa_access_token',
+      'nexa_refresh_token',
+    };
     final matches = RegExp(
       r'([a-zA-Z0-9_\-]+)=([^;,\s]+)',
     ).allMatches(setCookie);
     for (final match in matches) {
       final key = match.group(1);
       final value = match.group(2);
-      if (key != null && value != null) {
-        final lower = key.toLowerCase();
-        if (![
-          'path',
-          'httponly',
-          'samesite',
-          'max-age',
-          'expires',
-          'domain',
-          'secure',
-        ].contains(lower)) {
-          cookieJar[key] = value;
-          await _secureStorage.write(key, value);
-        }
+      if (key != null && value != null && allowedCookies.contains(key)) {
+        cookieJar[key] = value;
+        await _secureStorage.write(key, value);
       }
     }
 
@@ -143,7 +138,9 @@ class THttpHelper {
     try {
       final url = await buildUrl(endpoint);
       final headers = await getHeaders(url: url);
-      log('THttpHelper Request: [$method] $url');
+      if (kDebugMode) {
+        log('THttpHelper Request: [$method] $url');
+      }
 
       http.Response response;
       switch (method.toUpperCase()) {
@@ -226,7 +223,9 @@ class THttpHelper {
       // Remove content-type as multipart sets its own with boundaries
       rawHeaders.remove('Content-Type');
 
-      log('THttpHelper Upload: $url');
+      if (kDebugMode) {
+        log('THttpHelper Upload: $url');
+      }
 
       final request = http.MultipartRequest('POST', Uri.parse(url));
       request.headers.addAll(rawHeaders);
@@ -268,7 +267,9 @@ class THttpHelper {
       rawHeaders.remove('Content-Type');
       rawHeaders.remove('Accept');
       rawHeaders['Accept'] = '*/*';
-      log('THttpHelper Download: $url');
+      if (kDebugMode) {
+        log('THttpHelper Download: $url');
+      }
       final response = await http
           .get(Uri.parse(url), headers: rawHeaders)
           .timeout(const Duration(seconds: 30));
@@ -279,7 +280,7 @@ class THttpHelper {
         return ApiResponse.success(file);
       } else {
         if (response.statusCode == 401) {
-          unawaited(_clearAuthState());
+          unawaited(SessionCleanupService.handleUnauthorizedOnce());
         }
         return ApiResponse.failure(
           'Failed to download file (HTTP ${response.statusCode})',
@@ -287,29 +288,6 @@ class THttpHelper {
       }
     } catch (e) {
       return ApiResponse.failure(e.toString());
-    }
-  }
-
-  static Future<void> _clearAuthState() async {
-    await SecureStorageService().clearAll();
-    final localStorage = LocalStorage();
-    for (final key in const [
-      'token',
-      'nexa_session',
-      'nexa_access_token',
-      'nexa_refresh_token',
-      'saved_cookies',
-      'roleCode',
-      'accountType',
-      'institutionName',
-      'institutionId',
-      'cached_user_profile',
-      'cached_student_profile',
-      'username',
-      'userId',
-      'fullName',
-    ]) {
-      await localStorage.removeData(key);
     }
   }
 
@@ -339,7 +317,7 @@ class THttpHelper {
       return decoded;
     } else {
       if (response.statusCode == 401) {
-        unawaited(_clearAuthState());
+        unawaited(SessionCleanupService.handleUnauthorizedOnce());
       }
       String message = 'HTTP Error: ${response.statusCode}';
       try {

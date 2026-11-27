@@ -18,7 +18,9 @@ class TeacherExamService {
           : ApiEndpoints.teacherExams;
 
       final response = await _httpHelper.get(endpoint);
-      debugPrint('📥 Teacher Exams Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Teacher Exams Response: ${response.data}');
+      }
 
       if (response.isSuccess && response.data != null) {
         final resData = response.data;
@@ -35,7 +37,9 @@ class TeacherExamService {
 
       return const TeacherExamPayloadModel();
     } catch (e) {
-      debugPrint('❌ Error fetching teacher exams: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error fetching teacher exams: $e');
+      }
       rethrow;
     }
   }
@@ -58,10 +62,14 @@ class TeacherExamService {
         data: payload,
       );
 
-      debugPrint('📥 Save Marks Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Save Marks Response: ${response.data}');
+      }
       return response.isSuccess;
     } catch (e) {
-      debugPrint('❌ Error saving teacher exam marks: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error saving teacher exam marks: $e');
+      }
       rethrow;
     }
   }
@@ -76,10 +84,14 @@ class TeacherExamService {
         data: payload,
       );
 
-      debugPrint('📥 Complete Duty Response: ${response.data}');
+      if (kDebugMode) {
+        debugPrint('📥 Complete Duty Response: ${response.data}');
+      }
       return response.isSuccess;
     } catch (e) {
-      debugPrint('❌ Error completing invigilation duty: $e');
+      if (kDebugMode) {
+        debugPrint('❌ Error completing invigilation duty: $e');
+      }
       rethrow;
     }
   }

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import '../constants/api_endpoints.dart';
-import '../storage/local_storage_service.dart';
+import '../services/session_cleanup_service.dart';
 import '../storage/secure_storage_service.dart';
 
 class DioClient {
@@ -13,6 +13,7 @@ class DioClient {
         baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 15),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -21,7 +22,7 @@ class DioClient {
     );
 
     _dio.interceptors.add(
-      InterceptorsWrapper(
+      QueuedInterceptorsWrapper(
         onRequest: (options, handler) {
           final session = _storage.read(SecureStorageService.sessionKey);
           if (session != null && session.isNotEmpty) {
@@ -49,13 +50,7 @@ class DioClient {
         },
         onError: (DioException error, handler) async {
           if (error.response?.statusCode == 401) {
-            await _storage.clearAll();
-            final localStorage = LocalStorage();
-            await localStorage.removeData('token');
-            await localStorage.removeData('nexa_session');
-            await localStorage.removeData('nexa_access_token');
-            await localStorage.removeData('nexa_refresh_token');
-            await localStorage.removeData('saved_cookies');
+            await SessionCleanupService.handleUnauthorizedOnce();
           }
           return handler.next(error);
         },

@@ -8,8 +8,7 @@ import '../../../core/storage/local_storage_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../core/services/fcm_topic_manager.dart';
 import '../../../core/services/fcm_service.dart';
-import '../../../core/services/app_bootstrapper_service.dart';
-import '../../../core/database/app_database.dart';
+import '../../../core/services/session_cleanup_service.dart';
 import '../../notification/provider/notification_provider.dart';
 import '../model/user_model.dart';
 import '../repo/auth_repo.dart';
@@ -19,7 +18,12 @@ class AuthProvider extends ChangeNotifier {
   final AuthRepo _authRepo;
 
   AuthProvider({AuthRepo? authRepo})
-      : _authRepo = authRepo ?? AuthRepoImpl();
+      : _authRepo = authRepo ?? AuthRepoImpl() {
+    SessionCleanupService.onSessionExpired = () {
+      _currentUser = null;
+      notifyListeners();
+    };
+  }
 
   UserModel? _currentUser;
   bool _isLoading = false;
@@ -56,7 +60,10 @@ class AuthProvider extends ChangeNotifier {
       await LocalStorage().saveData('userId', user.id);
       await LocalStorage().saveData('fullName', user.fullName ?? user.username);
       try {
-        await LocalStorage().saveData('cached_user_profile', jsonEncode(user.toJson()));
+        await SecureStorageService().write(
+          'cached_user_profile',
+          jsonEncode(user.toJson()),
+        );
       } catch (_) {}
 
       // Subscribe to appropriate FCM topics for this user's role
@@ -114,49 +121,13 @@ class AuthProvider extends ChangeNotifier {
       }
 
       // 1. Immediately hydrate from cached full profile if available
-      final cachedProfileStr = LocalStorage().getDataSync('cached_user_profile') ??
-          await LocalStorage().getData('cached_user_profile');
-      if (cachedProfileStr is String && cachedProfileStr.isNotEmpty) {
+      final cachedProfileStr = secureStorage.read('cached_user_profile') ??
+          await secureStorage.readAsync('cached_user_profile');
+      if (cachedProfileStr != null && cachedProfileStr.isNotEmpty) {
         try {
           final decoded = jsonDecode(cachedProfileStr) as Map<String, dynamic>;
           _currentUser = UserModel.fromJson(decoded);
         } catch (_) {}
-      }
-
-      // 2. Cross-check against stored authoritative roleCode to prevent role downgrade
-      final storedRoleCode = LocalStorage().getDataSync('roleCode') ?? await LocalStorage().getData('roleCode');
-      final storedUsername = LocalStorage().getDataSync('username') ?? 'User';
-      final storedUserId = LocalStorage().getDataSync('userId');
-      final storedFullName = LocalStorage().getDataSync('fullName');
-      final storedInstId = LocalStorage().getDataSync('institutionId');
-      final storedInstName = LocalStorage().getDataSync('institutionName');
-
-      if (storedRoleCode != null && storedRoleCode.toString().isNotEmpty) {
-        final parsedStoredRole = UserRole.fromString(storedRoleCode);
-        if (_currentUser == null || (_currentUser!.role == UserRole.student && parsedStoredRole != UserRole.student)) {
-          _currentUser = UserModel(
-            id: _currentUser?.id.isNotEmpty == true ? _currentUser!.id : (storedUserId?.toString() ?? '1'),
-            username: _currentUser?.username.isNotEmpty == true ? _currentUser!.username : storedUsername.toString(),
-            fullName: _currentUser?.fullName ?? storedFullName?.toString() ?? storedUsername.toString(),
-            email: _currentUser?.email,
-            accountType: storedRoleCode.toString(),
-            phone: _currentUser?.phone,
-            avatarUrl: _currentUser?.avatarUrl,
-            status: _currentUser?.status ?? 'ACTIVE',
-            institution: InstitutionModel(
-              institutionId: _currentUser?.institution?.institutionId ?? storedInstId?.toString(),
-              institutionName: _currentUser?.institution?.institutionName ?? storedInstName?.toString(),
-              roleCode: storedRoleCode.toString(),
-              roleName: storedRoleCode.toString() == 'TEACHER'
-                  ? 'Teacher'
-                  : (storedRoleCode.toString() == 'LIBRARIAN'
-                      ? 'Librarian'
-                      : (storedRoleCode.toString().contains('ADMIN')
-                          ? 'School Admin'
-                          : 'Student')),
-            ),
-          );
-        }
       }
 
       // 2. Refresh profile in background if cached user exists, or await quickly only if cold start without cache
@@ -174,7 +145,7 @@ class AuthProvider extends ChangeNotifier {
             LocalStorage().saveData('username', user.username);
             LocalStorage().saveData('userId', user.id);
             LocalStorage().saveData('fullName', user.fullName ?? user.username);
-            LocalStorage().saveData('cached_user_profile', jsonEncode(user.toJson()));
+            await secureStorage.write('cached_user_profile', jsonEncode(user.toJson()));
           }
         } catch (networkErr) {
           debugPrint(
@@ -219,7 +190,10 @@ class AuthProvider extends ChangeNotifier {
         LocalStorage().saveData('username', user.username);
         LocalStorage().saveData('userId', user.id);
         LocalStorage().saveData('fullName', user.fullName ?? user.username);
-        LocalStorage().saveData('cached_user_profile', jsonEncode(user.toJson()));
+        await SecureStorageService().write(
+          'cached_user_profile',
+          jsonEncode(user.toJson()),
+        );
         notifyListeners();
       }
     }).catchError((networkErr) {
@@ -274,24 +248,8 @@ class AuthProvider extends ChangeNotifier {
       await FCMTopicManager.unsubscribeAllTopics();
       // 2. Perform backend logout
       await _authRepo.logout();
-      // 3. Clear cached rosters & assignments in Drift SQLite
-      try {
-        await AppDatabase.instance.clearAssignments();
-        await AppDatabase.instance.clearStudents();
-        await AppDatabase.instance.clearAllPendingAttendanceSubmissions();
-      } catch (e) {
-        debugPrint("⚠️ [Auth] Error clearing cached SQLite data: $e");
-      }
-      // 4. Clear cached in-app notifications & bootstrapper state
-      AppBootstrapperService.reset();
-      await LocalStorage().removeData('cached_user_profile');
-      await LocalStorage().removeData('cached_student_profile');
-      final navContext = appNavigatorKey.currentContext;
-      if (navContext != null && navContext.mounted) {
-        try {
-          Provider.of<NotificationProvider>(navContext, listen: false).clear();
-        } catch (_) {}
-      }
+      // 3. Wipe all local session, Drift, and cached data
+      await SessionCleanupService.wipeAll();
     } finally {
       _currentUser = null;
       _clearMessages();

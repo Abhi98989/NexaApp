@@ -15,6 +15,7 @@ class UiHelpers {
   static final Dio _downloadDio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
       followRedirects: true,
       maxRedirects: 5,
@@ -306,7 +307,9 @@ class UiHelpers {
     DioException? lastError;
     for (final url in urlsToTry) {
       try {
-        debugPrint('📁 Fetching File URL: $url');
+        if (kDebugMode) {
+          debugPrint('📁 Fetching File URL: $url');
+        }
         final requestHeaders = THttpHelper.isTrustedApiHost(url)
             ? authHeaders
             : const {'Accept': '*/*'};
@@ -330,9 +333,11 @@ class UiHelpers {
         }
       } on DioException catch (e) {
         lastError = e;
-        debugPrint(
-          '⚠️ Fetch failed for $url (Status: ${e.response?.statusCode}). Trying fallback if available...',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '⚠️ Fetch failed for $url (Status: ${e.response?.statusCode}). Trying fallback if available...',
+          );
+        }
       }
     }
 
@@ -423,7 +428,9 @@ class UiHelpers {
         progressNotifier: progressNotifier,
       );
 
-      debugPrint('✅ File response: ${response.statusCode}');
+      if (kDebugMode) {
+        debugPrint('✅ File response: ${response.statusCode}');
+      }
 
       if (response.data == null || response.data!.isEmpty) {
         throw Exception('Empty file received');
@@ -466,9 +473,11 @@ class UiHelpers {
         await OpenFile.open(tempFile.path);
       }
     } on DioException catch (e) {
-      debugPrint("❌ File URL: ${e.requestOptions.uri}");
-      debugPrint("❌ Status: ${e.response?.statusCode}");
-      debugPrint("❌ Response: ${e.response?.data}");
+      if (kDebugMode) {
+        debugPrint("❌ File URL: ${e.requestOptions.uri}");
+        debugPrint("❌ Status: ${e.response?.statusCode}");
+        debugPrint("❌ Response: ${e.response?.data}");
+      }
 
       if (dialogShowing && context != null && context.mounted) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -480,7 +489,9 @@ class UiHelpers {
         );
       }
     } catch (e) {
-      debugPrint('File view error: $e');
+      if (kDebugMode) {
+        debugPrint('File view error: $e');
+      }
       if (dialogShowing && context != null && context.mounted) {
         Navigator.of(context, rootNavigator: true).pop();
       }
@@ -574,7 +585,9 @@ class UiHelpers {
         progressNotifier: progressNotifier,
       );
 
-      debugPrint('✅ File response: ${response.statusCode}');
+      if (kDebugMode) {
+        debugPrint('✅ File response: ${response.statusCode}');
+      }
 
       if (response.data == null || response.data!.isEmpty) {
         throw Exception('Empty file received');
@@ -619,9 +632,11 @@ class UiHelpers {
         );
       }
     } on DioException catch (e) {
-      debugPrint("❌ File URL: ${e.requestOptions.uri}");
-      debugPrint("❌ Status: ${e.response?.statusCode}");
-      debugPrint("❌ Response: ${e.response?.data}");
+      if (kDebugMode) {
+        debugPrint("❌ File URL: ${e.requestOptions.uri}");
+        debugPrint("❌ Status: ${e.response?.statusCode}");
+        debugPrint("❌ Response: ${e.response?.data}");
+      }
 
       if (dialogShowing && context != null && context.mounted) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -633,7 +648,9 @@ class UiHelpers {
         );
       }
     } catch (e) {
-      debugPrint('File download error: $e');
+      if (kDebugMode) {
+        debugPrint('File download error: $e');
+      }
       if (dialogShowing && context != null && context.mounted) {
         Navigator.of(context, rootNavigator: true).pop();
       }
