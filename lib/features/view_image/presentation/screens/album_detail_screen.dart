@@ -131,6 +131,7 @@ class AlbumDetailScreen extends StatelessWidget {
                               color: AppColors.textMuted,
                             ),
                             const SizedBox(width: 4),
+                            //uploader name
                             Text(
                               'Uploaded by ${album.creatorName}',
                               style: const TextStyle(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../app.dart';
 import '../../../shared/enums/user_role.dart';
 import '../../../core/storage/local_storage_service.dart';
+import '../../../core/storage/secure_storage_service.dart';
 import '../../../core/services/fcm_topic_manager.dart';
 import '../../../core/services/fcm_service.dart';
 import '../../../core/services/app_bootstrapper_service.dart';
@@ -89,10 +90,23 @@ class AuthProvider extends ChangeNotifier {
   Future<void> tryAutoLogin() async {
     _setLoading(true);
     try {
-      final token = LocalStorage().getDataSync('token') ??
-          LocalStorage().getDataSync('saved_cookies') ??
-          LocalStorage().getDataSync('nexa_session') ??
-          await LocalStorage().getData('token');
+      final secureStorage = SecureStorageService();
+      var token = secureStorage.read('token') ??
+          secureStorage.read('nexa_access_token') ??
+          secureStorage.read('nexa_session') ??
+          secureStorage.read('saved_cookies');
+      if (token == null || token.isEmpty) {
+        final results = await Future.wait([
+          secureStorage.readAsync('token'),
+          secureStorage.readAsync('nexa_access_token'),
+          secureStorage.readAsync('nexa_session'),
+          secureStorage.readAsync('saved_cookies'),
+        ]);
+        token = results.firstWhere(
+          (v) => v != null && v.isNotEmpty,
+          orElse: () => null,
+        );
+      }
 
       if (token == null || token.toString().isEmpty) {
         _currentUser = null;

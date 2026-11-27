@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../app.dart';
+import '../../features/auth/provider/auth_provider.dart';
 import '../../features/auth/presentation/screens/explore_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
@@ -97,7 +100,35 @@ class AppRouter {
   static const meetings = '/meetings';
   static const studyPlanner = '/study-planner';
 
+  static const Set<String> _publicRoutes = {
+    splash,
+    onboarding,
+    explore,
+    login,
+    signup,
+    registerSchool,
+    forgotPassword,
+  };
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    if (!_publicRoutes.contains(settings.name)) {
+      final context = appNavigatorKey.currentContext;
+      if (context != null) {
+        try {
+          final authProvider = Provider.of<AuthProvider>(
+            context,
+            listen: false,
+          );
+          if (!authProvider.isAuthenticated) {
+            return MaterialPageRoute(
+              builder: (_) => const LoginScreen(),
+              settings: const RouteSettings(name: login),
+            );
+          }
+        } catch (_) {}
+      }
+    }
+
     switch (settings.name) {
       case splash:
         return MaterialPageRoute(builder: (_) => const SplashScreen());

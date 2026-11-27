@@ -12,9 +12,8 @@ void main() async {
   // Initialize FCM asynchronously so lack of network/WiFi never blocks the app from launching
   unawaited(
     FCMService.initialize().catchError((e) {
-      debugPrint("⚠️ [FCMService] Async init error: $e");
+      debugPrint("[FCMService] Async init error: $e");
     }),
   );
-
   runApp(const NexaEduApp());
 }

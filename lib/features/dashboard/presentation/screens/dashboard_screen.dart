@@ -38,10 +38,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final rawArg = ModalRoute.of(context)?.settings.arguments;
     final authProvider = Provider.of<AuthProvider>(context, listen: true);
-    final roleSource = rawArg ?? authProvider.roleCode;
-    final resolved = UserRole.fromString(roleSource);
+    final resolved = UserRole.fromString(authProvider.roleCode);
     if (!_roleInitialized ||
         (_role != resolved &&
             (resolved != UserRole.student ||

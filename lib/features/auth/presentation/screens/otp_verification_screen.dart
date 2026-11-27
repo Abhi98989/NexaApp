@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../provider/auth_provider.dart';
 
@@ -40,12 +39,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       return;
     }
 
-    AppSnackbar.showSuccess(
+    AppSnackbar.showError(
       context,
-      'Verification successful! Access granted.',
+      'Server OTP verification is not available. Please sign in with your password.',
     );
-
-    Navigator.pushReplacementNamed(context, AppRouter.dashboard);
   }
 
   @override

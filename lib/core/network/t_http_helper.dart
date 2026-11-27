@@ -6,11 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../constants/api_endpoints.dart';
 import '../storage/local_storage_service.dart';
+import '../storage/secure_storage_service.dart';
 import 'api_response.dart';
 import 'network_exceptions.dart';
 
 class THttpHelper {
   final LocalStorage storage = LocalStorage();
+  final SecureStorageService _secureStorage = SecureStorageService();
 
   /// Returns true only when [url] targets the configured API host.
   static bool isTrustedApiHost(String url) {
@@ -29,17 +31,24 @@ class THttpHelper {
     return null;
   }
 
-  Future<Map<String, String>> getHeaders() async {
-    final savedCookies = storage.getDataSync('saved_cookies');
-    final token = _firstNonEmpty([
-      storage.getDataSync('token'),
-      storage.getDataSync('nexa_access_token'),
-      storage.getDataSync('nexa_session'),
-    ]);
+  Future<String?> _readSecure(String key) async {
+    return _secureStorage.read(key) ?? await _secureStorage.readAsync(key);
+  }
+
+  Future<Map<String, String>> getHeaders({String? url}) async {
+    final includeAuth = url == null || isTrustedApiHost(url);
+    final savedCookies = includeAuth ? await _readSecure('saved_cookies') : null;
+    final token = includeAuth
+        ? _firstNonEmpty([
+            await _readSecure('token'),
+            await _readSecure('nexa_access_token'),
+            await _readSecure('nexa_session'),
+          ])
+        : null;
 
     String cookieHeader = '';
-    if (savedCookies != null && savedCookies.toString().isNotEmpty) {
-      cookieHeader = savedCookies.toString();
+    if (savedCookies != null && savedCookies.isNotEmpty) {
+      cookieHeader = savedCookies;
     } else if (token != null) {
       cookieHeader = 'nexa_session=$token; nexa_access_token=$token';
     }
@@ -48,15 +57,15 @@ class THttpHelper {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'User-Agent': 'SikshyaNexaApp/1.0 (Mobile; Android/iOS)',
-      if (token != null) 'Authorization': 'Bearer $token',
-      if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+      if (includeAuth && token != null) 'Authorization': 'Bearer $token',
+      if (includeAuth && cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
     };
   }
 
   Future<void> _processSetCookie(String? setCookie) async {
     if (setCookie == null || setCookie.isEmpty) return;
 
-    final existingCookies = await storage.getData('saved_cookies') ?? '';
+    final existingCookies = await _readSecure('saved_cookies') ?? '';
     final Map<String, String> cookieJar = {};
     if (existingCookies.isNotEmpty) {
       for (final part in existingCookies.split(';')) {
@@ -85,7 +94,7 @@ class THttpHelper {
           'secure',
         ].contains(lower)) {
           cookieJar[key] = value;
-          await storage.saveData(key, value);
+          await _secureStorage.write(key, value);
         }
       }
     }
@@ -93,11 +102,11 @@ class THttpHelper {
     final newCookieString = cookieJar.entries
         .map((e) => '${e.key}=${e.value}')
         .join('; ');
-    await storage.saveData('saved_cookies', newCookieString);
+    await _secureStorage.write('saved_cookies', newCookieString);
     if (cookieJar.containsKey('nexa_access_token')) {
-      await storage.saveData('token', cookieJar['nexa_access_token']!);
+      await _secureStorage.write('token', cookieJar['nexa_access_token']!);
     } else if (cookieJar.containsKey('nexa_session')) {
-      await storage.saveData('token', cookieJar['nexa_session']!);
+      await _secureStorage.write('token', cookieJar['nexa_session']!);
     }
   }
 
@@ -133,7 +142,7 @@ class THttpHelper {
   }) async {
     try {
       final url = await buildUrl(endpoint);
-      final headers = await getHeaders();
+      final headers = await getHeaders(url: url);
       log('THttpHelper Request: [$method] $url');
 
       http.Response response;
@@ -176,7 +185,9 @@ class THttpHelper {
               .timeout(const Duration(seconds: 15));
       }
 
-      await _processSetCookie(response.headers['set-cookie']);
+      if (isTrustedApiHost(url)) {
+        await _processSetCookie(response.headers['set-cookie']);
+      }
 
       final result = _handleResponse(response);
       return ApiResponse.success(result);
@@ -211,7 +222,7 @@ class THttpHelper {
   }) async {
     try {
       final url = await buildUrl(endpoint);
-      final rawHeaders = await getHeaders();
+      final rawHeaders = await getHeaders(url: url);
       // Remove content-type as multipart sets its own with boundaries
       rawHeaders.remove('Content-Type');
 
@@ -228,7 +239,9 @@ class THttpHelper {
         streamedResponse,
       ).timeout(const Duration(seconds: 60));
 
-      await _processSetCookie(response.headers['set-cookie']);
+      if (isTrustedApiHost(url)) {
+        await _processSetCookie(response.headers['set-cookie']);
+      }
 
       final result = _handleResponse(response);
       return ApiResponse.success(result);
@@ -251,7 +264,7 @@ class THttpHelper {
   ) async {
     try {
       final url = await buildUrl(endpoint);
-      final rawHeaders = await getHeaders();
+      final rawHeaders = await getHeaders(url: url);
       rawHeaders.remove('Content-Type');
       rawHeaders.remove('Accept');
       rawHeaders['Accept'] = '*/*';
@@ -265,12 +278,38 @@ class THttpHelper {
         await file.writeAsBytes(response.bodyBytes);
         return ApiResponse.success(file);
       } else {
+        if (response.statusCode == 401) {
+          unawaited(_clearAuthState());
+        }
         return ApiResponse.failure(
           'Failed to download file (HTTP ${response.statusCode})',
         );
       }
     } catch (e) {
       return ApiResponse.failure(e.toString());
+    }
+  }
+
+  static Future<void> _clearAuthState() async {
+    await SecureStorageService().clearAll();
+    final localStorage = LocalStorage();
+    for (final key in const [
+      'token',
+      'nexa_session',
+      'nexa_access_token',
+      'nexa_refresh_token',
+      'saved_cookies',
+      'roleCode',
+      'accountType',
+      'institutionName',
+      'institutionId',
+      'cached_user_profile',
+      'cached_student_profile',
+      'username',
+      'userId',
+      'fullName',
+    ]) {
+      await localStorage.removeData(key);
     }
   }
 
@@ -299,6 +338,9 @@ class THttpHelper {
       }
       return decoded;
     } else {
+      if (response.statusCode == 401) {
+        unawaited(_clearAuthState());
+      }
       String message = 'HTTP Error: ${response.statusCode}';
       try {
         final decoded = json.decode(response.body);

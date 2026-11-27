@@ -40,10 +40,10 @@ dependencies:
   http: ^1.2.1
   intl: ^0.20.2
   shared_preferences: ^2.5.5
-  file_picker: 8.1.2
+  file_picker: ^8.1.2
   open_file: ^4.0.0
-  image_picker: 1.1.1
-  permission_handler: 11.1.0
+  image_picker: ^1.1.1
+  permission_handler: ^11.1.0
   public_file_saver: ^1.1.0
   cached_network_image: ^3.4.1
   connectivity_plus: ^6.1.1

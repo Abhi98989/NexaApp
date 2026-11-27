@@ -27,14 +27,14 @@ class AuthRepoImpl implements AuthRepo {
     final cleanIdentifier = identifier.trim();
 
     // Clear previous user session cookies and cached roles
-    await _localStorage.saveData('saved_cookies', '');
-    await _localStorage.saveData('token', '');
-    await _localStorage.saveData('nexa_session', '');
-    await _localStorage.saveData('nexa_access_token', '');
-    await _localStorage.saveData('nexa_refresh_token', '');
-    await _localStorage.saveData('roleCode', '');
-    await _localStorage.saveData('institutionName', '');
-    await _localStorage.saveData('institutionId', '');
+    await _storage.remove('saved_cookies');
+    await _storage.remove('token');
+    await _storage.remove('nexa_session');
+    await _storage.remove('nexa_access_token');
+    await _storage.remove('nexa_refresh_token');
+    await _localStorage.removeData('roleCode');
+    await _localStorage.removeData('institutionName');
+    await _localStorage.removeData('institutionId');
 
     final response = await _httpHelper.post(
       ApiEndpoints.login,
@@ -63,8 +63,6 @@ class AuthRepoImpl implements AuthRepo {
       if (token != null && token.isNotEmpty) {
         await _storage.write('token', token);
         await _storage.write('nexa_session', token);
-        await _localStorage.saveData('token', token);
-        await _localStorage.saveData('nexa_session', token);
       }
 
       UserModel user;
@@ -142,32 +140,7 @@ class AuthRepoImpl implements AuthRepo {
       final resData = response.data;
       if (resData is Map<String, dynamic> && resData['data'] != null) {
         final data = resData['data'] as Map<String, dynamic>;
-        final storedRoleCode = await _localStorage.getData('roleCode');
-        final user = UserModel.fromJson(data);
-        if (storedRoleCode != null && storedRoleCode.isNotEmpty) {
-          return UserModel(
-            id: user.id,
-            username: user.username,
-            email: user.email,
-            fullName: user.fullName,
-            accountType: storedRoleCode,
-            phone: user.phone,
-            avatarUrl: user.avatarUrl,
-            status: user.status,
-            institution: InstitutionModel(
-              membershipId: user.institution?.membershipId,
-              institutionId: user.institution?.institutionId,
-              institutionName: user.institution?.institutionName,
-              roleCode: storedRoleCode,
-              roleName: storedRoleCode == 'TEACHER'
-                  ? 'Teacher'
-                  : (storedRoleCode.contains('ADMIN')
-                        ? 'School Admin'
-                        : 'Student'),
-            ),
-          );
-        }
-        return user;
+        return UserModel.fromJson(data);
       }
     }
     return null;
@@ -215,16 +188,6 @@ class AuthRepoImpl implements AuthRepo {
           .timeout(const Duration(seconds: 5));
     } catch (_) {}
     await _storage.clearAll();
-    await _localStorage.saveData('token', '');
-    await _localStorage.saveData('nexa_session', '');
-    await _localStorage.saveData('nexa_access_token', '');
-    await _localStorage.saveData('nexa_refresh_token', '');
-    await _localStorage.saveData('saved_cookies', '');
-    await _localStorage.saveData('roleCode', '');
-    await _localStorage.saveData('accountType', '');
-    await _localStorage.saveData('institutionName', '');
-    await _localStorage.saveData('institutionId', '');
-    await _localStorage.removeData('cached_user_profile');
-    await _localStorage.removeData('cached_student_profile');
+    await _localStorage.clearAll();
   }
 }
