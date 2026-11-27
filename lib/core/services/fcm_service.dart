@@ -1,0 +1,638 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import '../../app.dart';
+import '../../features/chat/presentation/screens/chat_detail_screen.dart';
+import '../../features/chat/presentation/screens/chat_list_screen.dart';
+import '../../features/notification/presentation/screens/notifications_screen.dart';
+import '../../features/notification/provider/notification_provider.dart';
+import '../../features/auth/provider/auth_provider.dart';
+import '../../shared/enums/user_role.dart';
+import '../constants/api_endpoints.dart';
+import '../network/t_http_helper.dart';
+import '../router/app_router.dart';
+import 'fcm_topic_manager.dart';
+
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  try {
+    await Firebase.initializeApp();
+    debugPrint(
+      "🌙 [FCM Background Handler] Received message: ${message.messageId}",
+    );
+  } catch (e) {
+    debugPrint("Error in background handler: $e");
+  }
+}
+
+class FCMService {
+  static final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
+  static bool _initialized = false;
+  static StreamSubscription<RemoteMessage>? _onMessageSub;
+  static StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
+  static StreamSubscription<String>? _onTokenRefreshSub;
+
+  static String _redactToken(String token) =>
+      token.length > 8 ? '${token.substring(0, 8)}...' : '***';
+
+  static const AndroidNotificationChannel
+  _defaultChannel = AndroidNotificationChannel(
+    'high_importance_channel',
+    'High Importance Notifications',
+    description:
+        'This channel is used for important school notifications and chat messages.',
+    importance: Importance.max,
+    playSound: true,
+    enableVibration: true,
+  );
+
+  static const AndroidNotificationChannel _urgentChannel =
+      AndroidNotificationChannel(
+        'urgent_notices_channel',
+        'Urgent Notices & Alerts',
+        description: 'Critical announcements and emergency notices.',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      );
+
+  static const AndroidNotificationChannel _assignmentsChannel =
+      AndroidNotificationChannel(
+        'assignments_channel',
+        'Homework & Assignments',
+        description: 'Class assignments, homework, and submission updates.',
+        importance: Importance.high,
+        playSound: true,
+      );
+
+  static const AndroidNotificationChannel _meetingsChannel =
+      AndroidNotificationChannel(
+        'meetings_channel',
+        'Scheduled Meetings & Online Classes',
+        description: 'Live classes, parent-teacher meetings, and schedules.',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      );
+
+  /// Initializes Firebase Core, Local Notifications, Foreground listeners & Deep Link Navigation
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    try {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
+
+      // Request notification permissions
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+
+      // Enable foreground notification presentation options
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      debugPrint(
+        "🔔 [FCMService] Notification permission status: ${settings.authorizationStatus}",
+      );
+
+      // Configure Local Notifications for foreground popups
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const iosInit = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: true,
+        requestSoundPermission: true,
+      );
+
+      const initSettings = InitializationSettings(
+        android: androidInit,
+        iOS: iosInit,
+      );
+
+      await _localNotifications.initialize(
+        settings: initSettings,
+        onDidReceiveNotificationResponse: (NotificationResponse response) {
+          debugPrint(
+            "👆 [FCMService] Notification clicked with payload: ${response.payload}",
+          );
+          if (response.payload != null && response.payload!.isNotEmpty) {
+            try {
+              final Map<String, dynamic> data = jsonDecode(response.payload!);
+              handleNotificationNavigation(data);
+            } catch (_) {
+              handleNotificationNavigation({'screen': response.payload});
+            }
+          }
+        },
+      );
+
+      // Register Android Notification Channels
+      if (Platform.isAndroid) {
+        final androidPlugin = _localNotifications
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        if (androidPlugin != null) {
+          await androidPlugin.createNotificationChannel(_defaultChannel);
+          await androidPlugin.createNotificationChannel(_urgentChannel);
+          await androidPlugin.createNotificationChannel(_assignmentsChannel);
+          await androidPlugin.createNotificationChannel(_meetingsChannel);
+        }
+      }
+
+      // 1. Foreground message handler (shows instant heads-up banner with sound, poster & updates state)
+      await _onMessageSub?.cancel();
+      _onMessageSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+        final title =
+            message.notification?.title ??
+            message.data['title'] ??
+            'New Notification';
+        final body =
+            message.notification?.body ??
+            message.data['body'] ??
+            message.data['message'] ??
+            '';
+        final messageId = message.messageId;
+        final contentHash = '${title}_$body';
+        final notifType = (message.data['type']?.toString() ?? 'GENERAL')
+            .toUpperCase();
+
+        debugPrint(
+          "⚡ [FCMService] Foreground message arrived: $title - $body (type: $notifType)",
+        );
+
+        // Check for poster / banner image in notification payload
+        final posterUrl =
+            message.notification?.android?.imageUrl ??
+            message.data['image_url']?.toString() ??
+            message.data['poster']?.toString();
+        final actorAvatar =
+            message.data['actor_avatar_url']?.toString() ??
+            message.data['institution_logo']?.toString() ??
+            message.data['sender_avatar']?.toString() ??
+            message.data['avatar_url']?.toString();
+        final actorName =
+            message.data['actor_name']?.toString() ??
+            message.data['institution_name']?.toString();
+
+        // Suppress duplicate push arrivals (e.g. sent to both topic and user id)
+        if (FCMTopicManager.isDuplicateNotification(messageId, contentHash)) {
+          debugPrint(
+            "🔇 [FCMService] Suppressed duplicate push arrival: $contentHash",
+          );
+          return;
+        }
+
+        // Sync with in-app NotificationProvider immediately
+        final navContext = appNavigatorKey.currentContext;
+        if (navContext != null && navContext.mounted) {
+          try {
+            Provider.of<NotificationProvider>(
+              navContext,
+              listen: false,
+            ).addPushNotification(
+              title: title,
+              message: body,
+              type: notifType,
+              relatedEntityType:
+                  message.data['related_entity_type']?.toString() ?? notifType,
+              relatedEntityId:
+                  message.data['meetingId']?.toString() ??
+                  message.data['related_entity_id']?.toString(),
+              imageUrl: posterUrl,
+              actorAvatarUrl: actorAvatar,
+              actorName: actorName,
+            );
+          } catch (e) {
+            debugPrint("Could not update NotificationProvider on push: $e");
+          }
+        }
+
+        // Select channel by type
+        AndroidNotificationChannel selectedChannel = _defaultChannel;
+        if (notifType.contains('NOTICE') ||
+            notifType.contains('URGENT') ||
+            notifType.contains('ALERT')) {
+          selectedChannel = _urgentChannel;
+        } else if (notifType.contains('ASSIGNMENT') ||
+            notifType.contains('HOMEWORK')) {
+          selectedChannel = _assignmentsChannel;
+        } else if (notifType.contains('MEETING') ||
+            notifType.contains('CLASS') ||
+            notifType.contains('LIVE')) {
+          selectedChannel = _meetingsChannel;
+        }
+
+        ByteArrayAndroidBitmap? bigPictureBitmap;
+        if (posterUrl != null && posterUrl.isNotEmpty) {
+          try {
+            final response = await http
+                .get(Uri.parse(posterUrl))
+                .timeout(const Duration(seconds: 4));
+            if (response.statusCode == 200) {
+              bigPictureBitmap = ByteArrayAndroidBitmap(response.bodyBytes);
+            }
+          } catch (_) {}
+        }
+
+        final styleInformation = bigPictureBitmap != null
+            ? BigPictureStyleInformation(
+                bigPictureBitmap,
+                contentTitle: title,
+                summaryText: body,
+                hideExpandedLargeIcon: true,
+              )
+            : null;
+
+        if (title.isNotEmpty || body.isNotEmpty) {
+          _localNotifications.show(
+            id: message.hashCode,
+            title: title,
+            body: body,
+            notificationDetails: NotificationDetails(
+              android: AndroidNotificationDetails(
+                selectedChannel.id,
+                selectedChannel.name,
+                channelDescription: selectedChannel.description,
+                importance: selectedChannel.importance,
+                priority: Priority.high,
+                icon: '@mipmap/ic_launcher',
+                playSound: selectedChannel.playSound,
+                enableVibration: selectedChannel.enableVibration,
+                styleInformation: styleInformation,
+                largeIcon: bigPictureBitmap,
+              ),
+              iOS: const DarwinNotificationDetails(
+                presentAlert: true,
+                presentBadge: true,
+                presentSound: true,
+              ),
+            ),
+            payload: jsonEncode(message.data),
+          );
+        }
+      });
+
+      // 2. Background tap-to-open handler
+      await _onMessageOpenedSub?.cancel();
+      _onMessageOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        debugPrint(
+          "🚀 [FCMService] Notification opened from background: ${message.data}",
+        );
+        handleNotificationNavigation(message.data);
+      });
+
+      // 3. Terminated state tap-to-open handler (bounded with 1500ms timeout)
+      final initialMessage = await messaging
+          .getInitialMessage()
+          .timeout(const Duration(milliseconds: 1500), onTimeout: () => null)
+          .catchError((_) => null);
+      if (initialMessage != null) {
+        debugPrint(
+          "🚀 [FCMService] App launched from terminated state via notification: ${initialMessage.data}",
+        );
+        Future.delayed(const Duration(milliseconds: 800), () {
+          handleNotificationNavigation(initialMessage.data);
+        });
+      }
+
+      // Fetch FCM Token and register with backend in background (never blocks)
+      messaging
+          .getToken()
+          .timeout(const Duration(seconds: 10), onTimeout: () => null)
+          .then((token) {
+            if (token != null && token.isNotEmpty) {
+              if (kDebugMode) {
+                debugPrint("📱 [FCMService] FCM Token: ${_redactToken(token)}");
+              }
+              registerTokenWithBackend(token);
+            }
+          })
+          .catchError((_) {});
+
+      // Listen for token refresh events
+      await _onTokenRefreshSub?.cancel();
+      _onTokenRefreshSub = messaging.onTokenRefresh.listen((newToken) {
+        if (kDebugMode) {
+          debugPrint("🔄 [FCMService] FCM Token refreshed: ${_redactToken(newToken)}");
+        }
+        registerTokenWithBackend(newToken);
+      });
+
+      // Auto-subscribe to baseline broadcast topics sequentially in background
+      Future.microtask(() async {
+        const defaultTopics = ['all', 'all_users', 'notices'];
+        for (final topic in defaultTopics) {
+          await subscribeToTopic(topic);
+        }
+      });
+    } catch (e) {
+      _initialized = false;
+      debugPrint("❌ [FCMService] Error initializing FCMService: $e");
+    }
+  }
+
+  /// Handles deep link navigation when clicking a push notification
+  static void handleNotificationNavigation(Map<String, dynamic> data) {
+    final nav = appNavigatorKey.currentState;
+    final navContext = appNavigatorKey.currentContext;
+
+    // Refresh notifications list & badge count
+    if (navContext != null) {
+      try {
+        Provider.of<NotificationProvider>(
+          navContext,
+          listen: false,
+        ).fetchNotifications(silent: true);
+      } catch (_) {}
+    }
+
+    if (nav == null) {
+      debugPrint("⚠️ [FCMService] NavigatorState not ready yet for deep link");
+      return;
+    }
+
+    final screen = (data['screen']?.toString() ?? data['url']?.toString() ?? '')
+        .toLowerCase();
+    final type =
+        (data['type']?.toString() ??
+                data['notification_type']?.toString() ??
+                '')
+            .toUpperCase();
+    final relType =
+        (data['related_entity_type']?.toString() ??
+                data['relatedEntityType']?.toString() ??
+                '')
+            .toUpperCase();
+    final title = (data['title']?.toString() ?? '').toLowerCase();
+    final conversationId =
+        data['conversationId']?.toString() ??
+        data['conversation_id']?.toString() ??
+        data['related_entity_id']?.toString();
+    final senderName =
+        data['senderName']?.toString() ??
+        data['sender_name']?.toString() ??
+        'Chat';
+    final senderAvatar =
+        data['senderAvatar']?.toString() ?? data['sender_avatar']?.toString();
+
+    UserRole userRole = UserRole.student;
+    bool isStaff = false;
+    bool isTeacher = false;
+    String currentUserId = '';
+    if (navContext != null) {
+      try {
+        final auth = Provider.of<AuthProvider>(navContext, listen: false);
+        userRole = auth.userRole;
+        isStaff =
+            userRole == UserRole.teacher ||
+            userRole == UserRole.schoolAdmin ||
+            userRole == UserRole.superAdmin;
+        isTeacher = userRole == UserRole.teacher;
+        currentUserId = auth.currentUser?.id ?? '';
+      } catch (_) {}
+    }
+
+    debugPrint(
+      "🧭 [FCMService] Navigating for type: $type, screen: $screen, relType: $relType",
+    );
+
+    // 1. Feedback & Remarks
+    if (screen.contains('feedback') ||
+        type.contains('FEEDBACK') ||
+        relType == 'FEEDBACK' ||
+        title.contains('teacher remark') ||
+        title.contains('feedback')) {
+      nav.pushNamed(AppRouter.feedbackList, arguments: isTeacher);
+      return;
+    }
+
+    // 2. Chat & Direct Messages
+    if (screen == '/chat' ||
+        type == 'CHAT_MESSAGE' ||
+        type == 'CHAT' ||
+        relType == 'CHAT') {
+      if (conversationId != null && conversationId.isNotEmpty) {
+        nav.push(
+          MaterialPageRoute(
+            builder: (_) => ChatDetailScreen(
+              roomId: conversationId,
+              roomTitle: senderName,
+              partnerAvatar: senderAvatar,
+              currentUserId: currentUserId,
+            ),
+          ),
+        );
+      } else {
+        nav.push(
+          MaterialPageRoute(
+            builder: (_) => ChatListScreen(currentUserId: currentUserId),
+          ),
+        );
+      }
+      return;
+    }
+
+    // 3. Exams & Routines & Admit Cards & Results
+    if (screen.contains('exam') ||
+        type.contains('EXAM') ||
+        relType.contains('EXAM') ||
+        title.contains('exam') ||
+        title.contains('admit card') ||
+        title.contains('routine') ||
+        title.contains('result')) {
+      final initialTab =
+          (type == 'EXAM_DOCUMENT' ||
+              data['documentType'] == 'ADMIT_CARD' ||
+              data['tab'] == 'admit_card' ||
+              title.contains('admit'))
+          ? 1
+          : (type == 'EXAM_RESULTS' || title.contains('result') ? 2 : 0);
+      nav.pushNamed(
+        isStaff ? AppRouter.examModule : AppRouter.studentExams,
+        arguments: {'initialTabIndex': initialTab},
+      );
+      return;
+    }
+
+    // 4. Meetings & Live Classes
+    if (screen.contains('meeting') ||
+        type.contains('MEETING') ||
+        type.contains('LIVE') ||
+        relType.contains('MEETING') ||
+        title.contains('meeting')) {
+      nav.pushNamed(
+        AppRouter.meetings,
+        arguments: {'userId': currentUserId, 'canSchedule': isStaff},
+      );
+      return;
+    }
+
+    // 5. Assignments & Homework
+    if (screen.contains('assignment') ||
+        screen.contains('homework') ||
+        type.contains('ASSIGNMENT') ||
+        type.contains('HOMEWORK') ||
+        relType.contains('ASSIGNMENT') ||
+        relType.contains('HOMEWORK') ||
+        title.contains('assignment') ||
+        title.contains('homework')) {
+      nav.pushNamed(
+        isStaff ? AppRouter.homework : AppRouter.studentAssignments,
+      );
+      return;
+    }
+
+    // 6. Attendance
+    if (screen.contains('attendance') ||
+        type.contains('ATTENDANCE') ||
+        relType.contains('ATTENDANCE') ||
+        title.contains('attendance')) {
+      nav.pushNamed(
+        isStaff ? AppRouter.attendance : AppRouter.studentAttendance,
+      );
+      return;
+    }
+
+    // 7. Leave Applications & Approvals
+    if (screen.contains('leave') ||
+        type.contains('LEAVE') ||
+        relType.contains('LEAVE') ||
+        title.contains('leave')) {
+      nav.pushNamed(isStaff ? AppRouter.manageLeave : AppRouter.leaveHistory);
+      return;
+    }
+
+    // 8. Fees & Invoices
+    if (screen.contains('fee') ||
+        type.contains('FEE') ||
+        type.contains('INVOICE') ||
+        type.contains('PAYMENT') ||
+        relType.contains('FEE') ||
+        title.contains('fee')) {
+      nav.pushNamed(AppRouter.studentFees);
+      return;
+    }
+
+    // 9. Library & Books
+    if (screen.contains('library') ||
+        type.contains('LIBRARY') ||
+        type.contains('BOOK') ||
+        relType.contains('LIBRARY') ||
+        title.contains('book') ||
+        title.contains('library')) {
+      nav.pushNamed(AppRouter.library);
+      return;
+    }
+
+    // 10. Notices & Circulars & Announcements
+    if (screen.contains('notice') ||
+        type.contains('NOTICE') ||
+        type.contains('CIRCULAR') ||
+        type.contains('ANNOUNCEMENT') ||
+        relType == 'NOTICE' ||
+        title.contains('notice')) {
+      nav.pushNamed(AppRouter.noticeFeed);
+      return;
+    }
+
+    // Default: Open Notifications screen
+    nav.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+  }
+
+  /// Subscribe to native Firebase topic with topic sanitization and retry logic
+  static Future<void> subscribeToTopic(String topic) async {
+    final sanitizedTopic = topic.trim().replaceAll(
+      RegExp(r'[^a-zA-Z0-9-_.~%]'),
+      '_',
+    );
+    if (sanitizedTopic.isEmpty) return;
+
+    for (int attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await FirebaseMessaging.instance
+            .subscribeToTopic(sanitizedTopic)
+            .timeout(const Duration(seconds: 10));
+        debugPrint(
+          "📡 [FCMService] Subscribed to native topic: $sanitizedTopic",
+        );
+        return;
+      } catch (e) {
+        if (attempt == 2) {
+          debugPrint(
+            "❌ [FCMService] Error subscribing to topic $sanitizedTopic: $e",
+          );
+        } else {
+          await Future.delayed(const Duration(milliseconds: 500));
+        }
+      }
+    }
+  }
+
+  /// Unsubscribe from native Firebase topic
+  static Future<void> unsubscribeFromTopic(String topic) async {
+    final sanitizedTopic = topic.trim().replaceAll(
+      RegExp(r'[^a-zA-Z0-9-_.~%]'),
+      '_',
+    );
+    if (sanitizedTopic.isEmpty) return;
+
+    try {
+      await FirebaseMessaging.instance
+          .unsubscribeFromTopic(sanitizedTopic)
+          .timeout(const Duration(seconds: 10));
+      debugPrint(
+        "🔌 [FCMService] Unsubscribed from native topic: $sanitizedTopic",
+      );
+    } catch (e) {
+      debugPrint(
+        "❌ [FCMService] Error unsubscribing from topic $sanitizedTopic: $e",
+      );
+    }
+  }
+
+  /// Registers the device FCM token with the backend database
+  static Future<void> registerTokenWithBackend([String? token]) async {
+    try {
+      final fcmToken = token ?? await FirebaseMessaging.instance.getToken();
+      if (fcmToken == null || fcmToken.isEmpty) {
+        debugPrint("⚠️ [FCMService] No FCM token available to register");
+        return;
+      }
+      if (kDebugMode) {
+        debugPrint(
+          "📱 [FCMService] Registering FCM token with backend: ${_redactToken(fcmToken)}",
+        );
+      }
+      final platform = Platform.isAndroid
+          ? 'android'
+          : (Platform.isIOS ? 'ios' : 'mobile');
+      await THttpHelper().post(
+        ApiEndpoints.registerFcmToken,
+        data: {'token': fcmToken, 'platform': platform},
+      );
+      debugPrint("✅ [FCMService] Token registered successfully with backend");
+    } catch (e) {
+      debugPrint(
+        "⚠️ [FCMService] Failed to register FCM token with backend: $e",
+      );
+    }
+  }
+}

@@ -1,0 +1,108 @@
+import '../../../../shared/enums/user_role.dart';
+
+class InstitutionModel {
+  final String? membershipId;
+  final String? institutionId;
+  final String? institutionName;
+  final String? roleCode;
+  final String? roleName;
+
+  InstitutionModel({
+    this.membershipId,
+    this.institutionId,
+    this.institutionName,
+    this.roleCode,
+    this.roleName,
+  });
+
+  factory InstitutionModel.fromJson(Map<String, dynamic> json) {
+    return InstitutionModel(
+      membershipId:
+          json['membershipId']?.toString() ?? json['membership_id']?.toString(),
+      institutionId:
+          json['institutionId']?.toString() ??
+          json['institution_id']?.toString(),
+      institutionName:
+          json['institutionName']?.toString() ??
+          json['institution_name']?.toString(),
+      roleCode: json['roleCode']?.toString() ?? json['role_code']?.toString(),
+      roleName: json['roleName']?.toString() ?? json['role_name']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'membershipId': membershipId,
+      'institutionId': institutionId,
+      'institutionName': institutionName,
+      'roleCode': roleCode,
+      'roleName': roleName,
+    };
+  }
+}
+
+class UserModel {
+  final String id;
+  final String username;
+  final String? email;
+  final String? fullName;
+  final String accountType; // STUDENT, SCHOOL_ADMIN, TEACHER, etc.
+  final String? phone;
+  final String? avatarUrl;
+  final String? status;
+  final InstitutionModel? institution;
+
+  UserModel({
+    required this.id,
+    required this.username,
+    this.email,
+    this.fullName,
+    required this.accountType,
+    this.phone,
+    this.avatarUrl,
+    this.status,
+    this.institution,
+  });
+
+  UserRole get role =>
+      UserRole.fromString(institution?.roleCode ?? accountType);
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: (json['id'] ?? json['userId'] ?? json['user_id'] ?? '').toString(),
+      username: (json['username'] ?? json['email'] ?? '').toString(),
+      email: json['email']?.toString(),
+      fullName: (json['full_name'] ?? json['fullName'])?.toString(),
+      accountType:
+          (json['accountType'] ??
+                  json['account_type'] ??
+                  json['role'] ??
+                  'STUDENT')
+              .toString(),
+      phone: json['phone']?.toString(),
+      avatarUrl: (json['avatar_url'] ?? json['avatarUrl'])?.toString(),
+      status: (json['status'] ?? 'ACTIVE').toString(),
+      institution:
+          json['institution'] != null &&
+              json['institution'] is Map<String, dynamic>
+          ? InstitutionModel.fromJson(
+              json['institution'] as Map<String, dynamic>,
+            )
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'username': username,
+      'email': email,
+      'full_name': fullName,
+      'accountType': accountType,
+      'phone': phone,
+      'avatar_url': avatarUrl,
+      'status': status,
+      'institution': institution?.toJson(),
+    };
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "project_info": {
+    "project_number": "174567409364",
+    "project_id": "bookslearningapp",
+    "storage_bucket": "bookslearningapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174567409364:android:126db1077e93418dcc1d41",
+        "android_client_info": {
+          "package_name": "com.dynamatrixsolution.nexaedu"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSCZcSmi6ATACo-z6xveSKguWeTzSBZRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174567409364:android:028fb07ed5f097c9cc1d41",
+        "android_client_info": {
+          "package_name": "com.dynamatrixsolution.sikshaNepal"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "174567409364-t3cvdu3qml2u22138p1ifd241mja595p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dynamatrixsolution.sikshaNepal",
+            "certificate_hash": "478584144628b9f5e9d969c2bab6df3e5d257baa"
+          }
+        },
+        {
+          "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSCZcSmi6ATACo-z6xveSKguWeTzSBZRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174567409364:android:6484781153a45d77cc1d41",
+        "android_client_info": {
+          "package_name": "com.dynamatrixsolution.sikshakids"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "174567409364-43duvocqnbuanfegen421bh8dg6ptn2b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dynamatrixsolution.sikshakids",
+            "certificate_hash": "478584144628b9f5e9d969c2bab6df3e5d257baa"
+          }
+        },
+        {
+          "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSCZcSmi6ATACo-z6xveSKguWeTzSBZRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174567409364:android:bce7b5d22b5d057ecc1d41",
+        "android_client_info": {
+          "package_name": "com.dynamatrixsolution.sikshanepalkids"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "174567409364-qg136s87jovtlekahetsjm00g4ku36ve.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dynamatrixsolution.sikshanepalkids",
+            "certificate_hash": "478584144628b9f5e9d969c2bab6df3e5d257baa"
+          }
+        },
+        {
+          "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSCZcSmi6ATACo-z6xveSKguWeTzSBZRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174567409364:android:f07f10ed47f1c769cc1d41",
+        "android_client_info": {
+          "package_name": "com.example.admin_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSCZcSmi6ATACo-z6xveSKguWeTzSBZRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174567409364:android:6d959a7a039e45cecc1d41",
+        "android_client_info": {
+          "package_name": "com.example.sikshya_nexa"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSCZcSmi6ATACo-z6xveSKguWeTzSBZRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174567409364-qu6m6qst03dr7ej1pdktrjn362j3bkgp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
