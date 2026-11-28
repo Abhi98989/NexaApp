@@ -81,7 +81,7 @@ class TeacherHomeworkStorageService {
     OfflineTeacherHomeworkCreationModel creation,
   ) async {
     try {
-      final creations = await getPendingCreations();
+      final creations = await _getAllCreations();
       creations.removeWhere((c) => c.tempId == creation.tempId);
       creations.add(creation);
 

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -23,22 +22,14 @@ class SessionCleanupService {
       await db.clearAssignments();
       await db.clearStudents();
       await db.clearAllPendingAttendanceSubmissions();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SessionCleanupService] DB cleanup error: $e');
+    }
 
     try {
       await FCMTopicManager.unsubscribeAllTopics();
-    } catch (_) {}
-
-    if (!kIsWeb) {
-      try {
-        await for (final entity in Directory.systemTemp.list(followLinks: false)) {
-          if (entity is File) {
-            try {
-              await entity.delete();
-            } catch (_) {}
-          }
-        }
-      } catch (_) {}
+    } catch (e) {
+      debugPrint('[SessionCleanupService] FCM cleanup error: $e');
     }
   }
 

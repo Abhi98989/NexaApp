@@ -229,11 +229,11 @@ class MyClassProvider extends ChangeNotifier {
       );
       if (!success) {
         // Revert on failure
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
       }
       return success;
     } catch (e) {
-      await loadLessonPlan(assignmentId);
+      await loadLessonPlan(assignmentId, force: true);
       return false;
     }
   }
@@ -257,7 +257,7 @@ class MyClassProvider extends ChangeNotifier {
       );
 
       if (newChapter != null) {
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
         return true;
       }
       return false;
@@ -288,7 +288,7 @@ class MyClassProvider extends ChangeNotifier {
       );
 
       if (newTopic != null) {
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
         return true;
       }
       return false;
@@ -322,7 +322,7 @@ class MyClassProvider extends ChangeNotifier {
         allocatedPeriods: allocatedPeriods,
       );
       if (success) {
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
       }
       return success;
     } catch (e) {
@@ -355,7 +355,7 @@ class MyClassProvider extends ChangeNotifier {
         allocatedPeriods: allocatedPeriods,
       );
       if (success) {
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
       }
       return success;
     } catch (e) {
@@ -373,7 +373,7 @@ class MyClassProvider extends ChangeNotifier {
         itemId: chapterId,
       );
       if (success) {
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
       }
       return success;
     } catch (e) {
@@ -391,7 +391,7 @@ class MyClassProvider extends ChangeNotifier {
         itemId: topicId,
       );
       if (success) {
-        await loadLessonPlan(assignmentId);
+        await loadLessonPlan(assignmentId, force: true);
       }
       return success;
     } catch (e) {

@@ -134,7 +134,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${leave.totalDays} Day(s) â€¢ ${leave.leaveType}',
+                    '${leave.totalDays} Day(s) • ${leave.leaveType}',
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.black.withValues(alpha: 0.6),
@@ -682,7 +682,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                             ),
                           if (leave.rollNumber != null) ...[
                             Text(
-                              ' â€¢ Roll ${leave.rollNumber}',
+                              ' • Roll ${leave.rollNumber}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: Colors.black.withValues(alpha: 0.45),

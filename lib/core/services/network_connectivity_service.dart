@@ -11,6 +11,7 @@ class NetworkConnectivityProvider extends ChangeNotifier {
   Timer? _heartbeatTimer;
 
   bool _isOnline = true;
+  bool _hasNetworkInterface = true;
   bool get isOnline => _isOnline;
 
   NetworkConnectivityProvider() {
@@ -19,9 +20,11 @@ class NetworkConnectivityProvider extends ChangeNotifier {
   }
 
   void _startHeartbeat() {
-    // Check actual internet connectivity every 10 seconds via pure Dart lookup (no native platform channel required)
+    // Check actual internet connectivity every 10 seconds when a network interface is active.
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      checkActualInternet();
+      if (_hasNetworkInterface) {
+        checkActualInternet();
+      }
     });
   }
 
@@ -50,7 +53,7 @@ class NetworkConnectivityProvider extends ChangeNotifier {
   int _consecutiveFailures = 0;
 
   void _updateConnectionStatus(List<ConnectivityResult> results) {
-    final hasNetworkInterface = results.any(
+    _hasNetworkInterface = results.any(
       (r) =>
           r == ConnectivityResult.mobile ||
           r == ConnectivityResult.wifi ||
@@ -58,7 +61,7 @@ class NetworkConnectivityProvider extends ChangeNotifier {
           r == ConnectivityResult.vpn,
     );
 
-    if (!hasNetworkInterface) {
+    if (!_hasNetworkInterface) {
       _consecutiveFailures = 2;
       _setOnline(false);
     } else {

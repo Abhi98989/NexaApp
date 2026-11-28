@@ -41,6 +41,7 @@ class CustomTextField extends StatelessWidget {
       controller: controller,
       validator: validator,
       keyboardType: keyboardType,
+      obscureText: obscureText,
       maxLines: obscureText ? 1 : maxLines,
       minLines: minLines,
       readOnly: readOnly,

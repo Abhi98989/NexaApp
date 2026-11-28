@@ -255,16 +255,27 @@ class NoticeProvider extends ChangeNotifier {
         reactionType: reactionType,
       );
       if (serverReacted != nextReacted) {
-        _notices[index] = n.copyWith(
-          isReacted: serverReacted,
-          reactionCount: serverReacted ? n.reactionCount + 1 : n.reactionCount,
-        );
-        notifyListeners();
+        final currentIndex = _notices.indexWhere((item) => item.id == noticeId);
+        if (currentIndex != -1) {
+          final correctedCount = serverReacted
+              ? (n.isReacted ? n.reactionCount : n.reactionCount + 1)
+              : (n.isReacted && n.reactionCount > 0
+                    ? n.reactionCount - 1
+                    : n.reactionCount);
+          _notices[currentIndex] = n.copyWith(
+            isReacted: serverReacted,
+            reactionCount: correctedCount,
+          );
+          notifyListeners();
+        }
       }
     } catch (e) {
       // Rollback on failure
-      _notices[index] = n;
-      notifyListeners();
+      final currentIndex = _notices.indexWhere((item) => item.id == noticeId);
+      if (currentIndex != -1) {
+        _notices[currentIndex] = n;
+        notifyListeners();
+      }
     }
   }
 

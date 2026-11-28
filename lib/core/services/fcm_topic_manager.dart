@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fcm_service.dart';
@@ -6,8 +7,9 @@ import 'fcm_service.dart';
 /// and client-side duplicate notification suppression.
 class FCMTopicManager {
   static const String _topicsKey = 'fcm_subscribed_topics_v1';
-  static const String _recentMsgIdsKey = 'fcm_recent_message_ids_v1';
-  static final Set<String> _processedMessageIds = {};
+  static final Map<String, DateTime> _processedMessages = {};
+  static const Duration _messageIdTtl = Duration(hours: 1);
+  static const Duration _contentHashTtl = Duration(seconds: 60);
 
   /// Subscribes a user to their permitted role, class, section, and personal topics.
   /// Automatically cleans up previous session topics first to prevent cross-account leaks.
@@ -20,17 +22,7 @@ class FCMTopicManager {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-
-      // 1. Clean up any previous session topics in background without blocking current subscription
       final existingTopics = prefs.getStringList(_topicsKey) ?? [];
-      if (existingTopics.isNotEmpty) {
-        Future.microtask(() async {
-          for (final t in existingTopics) {
-            await FCMService.unsubscribeFromTopic(t);
-          }
-        });
-        await prefs.remove(_topicsKey);
-      }
 
       final List<String> newTopics = [
         'all',
@@ -78,15 +70,24 @@ class FCMTopicManager {
         }
       }
 
-      // 2. Subscribe to each topic in Firebase Messaging in background sequentially
-      Future.microtask(() async {
-        for (final topic in newTopics) {
-          await FCMService.subscribeToTopic(topic);
-        }
-      });
-
-      // 3. Save new topics to SharedPreferences
+      // Save new topics immediately, then sequentially unsubscribe stale topics
+      // before subscribing to new ones to avoid racing shared topics.
+      final newTopicSet = newTopics.toSet();
+      final staleTopics = existingTopics
+          .where((t) => !newTopicSet.contains(t))
+          .toList();
       await prefs.setStringList(_topicsKey, newTopics);
+
+      unawaited(
+        Future(() async {
+          for (final topic in staleTopics) {
+            await FCMService.unsubscribeFromTopic(topic);
+          }
+          for (final topic in newTopics) {
+            await FCMService.subscribeToTopic(topic);
+          }
+        }),
+      );
       debugPrint("✅ [FCMTopicManager] Successfully registered topics: $newTopics");
 
     } catch (e) {
@@ -109,8 +110,7 @@ class FCMTopicManager {
         await prefs.remove(_topicsKey);
       }
 
-      _processedMessageIds.clear();
-      await prefs.remove(_recentMsgIdsKey);
+      _processedMessages.clear();
       debugPrint("✅ [FCMTopicManager] Cleaned up all topic subscriptions on logout.");
 
     } catch (e) {
@@ -120,32 +120,38 @@ class FCMTopicManager {
 
   /// Returns true if the notification message has already been processed recently (prevents duplicate popups)
   static bool isDuplicateNotification(String? messageId, String? contentHash) {
-    if (messageId != null && messageId.isNotEmpty && _processedMessageIds.contains(messageId)) {
-      debugPrint("⚠️ [FCMTopicManager] Suppressed duplicate by messageId: $messageId");
-      return true;
-    }
-
-    if (contentHash != null && contentHash.isNotEmpty && _processedMessageIds.contains(contentHash)) {
-      debugPrint("⚠️ [FCMTopicManager] Suppressed duplicate by contentHash: $contentHash");
-      return true;
-    }
+    final now = DateTime.now();
+    _processedMessages.removeWhere(
+      (key, ts) => now.difference(ts) >
+          (key.startsWith('id:') ? _messageIdTtl : _contentHashTtl),
+    );
 
     if (messageId != null && messageId.isNotEmpty) {
-      _processedMessageIds.add(messageId);
-    }
-    if (contentHash != null && contentHash.isNotEmpty) {
-      _processedMessageIds.add(contentHash);
+      final key = 'id:$messageId';
+      if (_processedMessages.containsKey(key)) {
+        debugPrint("⚠️ [FCMTopicManager] Suppressed duplicate by messageId: $messageId");
+        return true;
+      }
+      _processedMessages[key] = now;
     }
 
-    // Keep max 200 recent IDs in memory
-    while (_processedMessageIds.length > 200) {
-      _processedMessageIds.remove(_processedMessageIds.first);
+    if (contentHash != null && contentHash.isNotEmpty) {
+      final key = 'hash:$contentHash';
+      if (_processedMessages.containsKey(key)) {
+        debugPrint("⚠️ [FCMTopicManager] Suppressed duplicate by contentHash: $contentHash");
+        return true;
+      }
+      _processedMessages[key] = now;
+    }
+
+    while (_processedMessages.length > 200) {
+      _processedMessages.remove(_processedMessages.keys.first);
     }
     return false;
   }
 
   /// Returns current list of active topics
-  static Future<List<String>> getActiveTopics() async {
+  Future<List<String>> getActiveTopics() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getStringList(_topicsKey) ?? [];
   }

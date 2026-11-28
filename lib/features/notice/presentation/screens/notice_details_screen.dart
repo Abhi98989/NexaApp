@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/widgets/app_avatar.dart';
 import '../../model/comment_model.dart';
-import '../../model/notice_model.dart';
 import '../../provider/notice_provider.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/share_notice_bottom_sheet.dart';
@@ -74,14 +73,9 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
   Widget build(BuildContext context) {
     return Consumer<NoticeProvider>(
       builder: (context, provider, _) {
-        NoticeModel? notice;
-        try {
-          notice = provider.notices.firstWhere((n) => n.id == widget.noticeId);
-        } catch (_) {
-          if (provider.notices.isNotEmpty) {
-            notice = provider.notices.first;
-          }
-        }
+        final notice = provider.notices
+            .where((n) => n.id == widget.noticeId)
+            .firstOrNull;
 
         if (notice == null) {
           return Scaffold(
@@ -155,7 +149,7 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
                 ),
                 tooltip: notice.isSaved ? 'Bookmarked' : 'Save Notice',
                 onPressed: () {
-                  provider.toggleSave(notice!.id);
+                  provider.toggleSave(notice.id);
                 },
               ),
               IconButton(
@@ -166,7 +160,7 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
                 ),
                 tooltip: 'Share',
                 onPressed: () {
-                  ShareNoticeBottomSheet.show(context, notice!);
+                  ShareNoticeBottomSheet.show(context, notice);
                 },
               ),
               const SizedBox(width: 4),
@@ -352,7 +346,7 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
                                 ),
                                 itemBuilder: (context, index) {
                                   final comment = comments[index];
-                                  return _buildCommentItem(comment, notice!.id);
+                                  return _buildCommentItem(comment, notice.id);
                                 },
                               ),
                           ],

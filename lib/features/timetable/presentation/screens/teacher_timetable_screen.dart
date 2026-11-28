@@ -51,6 +51,7 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen>
   void dispose() {
     _tabController.dispose();
     _provider.removeListener(_onUpdate);
+    _provider.dispose();
     super.dispose();
   }
 

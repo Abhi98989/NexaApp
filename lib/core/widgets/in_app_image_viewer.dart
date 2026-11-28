@@ -49,8 +49,7 @@ class InAppImageViewer extends StatefulWidget {
   State<InAppImageViewer> createState() => _InAppImageViewerState();
 }
 
-class _InAppImageViewerState extends State<InAppImageViewer>
-    with SingleTickerProviderStateMixin {
+class _InAppImageViewerState extends State<InAppImageViewer> {
   late TransformationController _transformationController;
   TapDownDetails? _doubleTapDetails;
   bool _isDownloading = false;

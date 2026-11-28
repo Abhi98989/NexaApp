@@ -16,14 +16,29 @@ class THttpHelper {
   final SecureStorageService _secureStorage = SecureStorageService();
 
   /// Returns true only when [url] targets the configured API host.
-  static bool isTrustedApiHost(String url) {
+  static bool isTrustedApiHost(String url, {String? customBaseUrl}) {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return false;
     final apiHost = Uri.parse(ApiEndpoints.baseUrl).host;
-    return uri.host == apiHost || uri.host == 'edu.thenexaedu.com';
+    if (uri.host == apiHost || uri.host == 'edu.thenexaedu.com') return true;
+    if (!kReleaseMode && customBaseUrl != null && customBaseUrl.isNotEmpty) {
+      final customHost = Uri.tryParse(customBaseUrl)?.host;
+      if (customHost != null &&
+          customHost.isNotEmpty &&
+          uri.host == customHost) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  static String? _firstNonEmpty(List<dynamic> values) {
+  String? getCustomBaseUrl() {
+    if (kReleaseMode) return null;
+    final custom = storage.getDataSync('baseUrl')?.toString().trim();
+    return (custom != null && custom.isNotEmpty) ? custom : null;
+  }
+
+  String? firstNonEmpty(List<dynamic> values) {
     for (final v in values) {
       if (v != null && v.toString().isNotEmpty) {
         return v.toString();
@@ -32,18 +47,19 @@ class THttpHelper {
     return null;
   }
 
-  Future<String?> _readSecure(String key) async {
+  Future<String?> readSecure(String key) async {
     return _secureStorage.read(key) ?? await _secureStorage.readAsync(key);
   }
 
   Future<Map<String, String>> getHeaders({String? url}) async {
-    final includeAuth = url == null || isTrustedApiHost(url);
-    final savedCookies = includeAuth ? await _readSecure('saved_cookies') : null;
+    final includeAuth =
+        url == null || isTrustedApiHost(url, customBaseUrl: getCustomBaseUrl());
+    final savedCookies = includeAuth ? await readSecure('saved_cookies') : null;
     final token = includeAuth
-        ? _firstNonEmpty([
-            await _readSecure('token'),
-            await _readSecure('nexa_access_token'),
-            await _readSecure('nexa_session'),
+        ? firstNonEmpty([
+            await readSecure('token'),
+            await readSecure('nexa_access_token'),
+            await readSecure('nexa_session'),
           ])
         : null;
 
@@ -63,10 +79,10 @@ class THttpHelper {
     };
   }
 
-  Future<void> _processSetCookie(String? setCookie) async {
+  Future<void> processSetCookie(String? setCookie) async {
     if (setCookie == null || setCookie.isEmpty) return;
 
-    final existingCookies = await _readSecure('saved_cookies') ?? '';
+    final existingCookies = await readSecure('saved_cookies') ?? '';
     final Map<String, String> cookieJar = {};
     if (existingCookies.isNotEmpty) {
       for (final part in existingCookies.split(';')) {
@@ -123,7 +139,8 @@ class THttpHelper {
       normalizedEndpoint = '/$normalizedEndpoint';
     }
 
-    if (baseUrl.endsWith('/api/v1') && normalizedEndpoint.startsWith('/api/v1/')) {
+    if (baseUrl.endsWith('/api/v1') &&
+        normalizedEndpoint.startsWith('/api/v1/')) {
       normalizedEndpoint = normalizedEndpoint.substring(7);
     }
 
@@ -182,11 +199,11 @@ class THttpHelper {
               .timeout(const Duration(seconds: 15));
       }
 
-      if (isTrustedApiHost(url)) {
-        await _processSetCookie(response.headers['set-cookie']);
+      if (isTrustedApiHost(url, customBaseUrl: getCustomBaseUrl())) {
+        await processSetCookie(response.headers['set-cookie']);
       }
 
-      final result = _handleResponse(response);
+      final result = handleResponse(response, endpoint: endpoint);
       return ApiResponse.success(result);
     } on SocketException {
       return const ApiResponse.failure(
@@ -238,11 +255,11 @@ class THttpHelper {
         streamedResponse,
       ).timeout(const Duration(seconds: 60));
 
-      if (isTrustedApiHost(url)) {
-        await _processSetCookie(response.headers['set-cookie']);
+      if (isTrustedApiHost(url, customBaseUrl: getCustomBaseUrl())) {
+        await processSetCookie(response.headers['set-cookie']);
       }
 
-      final result = _handleResponse(response);
+      final result = handleResponse(response, endpoint: endpoint);
       return ApiResponse.success(result);
     } on SocketException {
       return const ApiResponse.failure(
@@ -291,7 +308,7 @@ class THttpHelper {
     }
   }
 
-  static dynamic _handleResponse(http.Response response) {
+  dynamic handleResponse(http.Response response, {String? endpoint}) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;
       final decoded = json.decode(response.body);
@@ -316,7 +333,9 @@ class THttpHelper {
       }
       return decoded;
     } else {
-      if (response.statusCode == 401) {
+      final isLoginAttempt =
+          endpoint != null && endpoint.contains(ApiEndpoints.login);
+      if (response.statusCode == 401 && !isLoginAttempt) {
         unawaited(SessionCleanupService.handleUnauthorizedOnce());
       }
       String message = 'HTTP Error: ${response.statusCode}';

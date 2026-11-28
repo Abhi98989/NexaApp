@@ -19,9 +19,9 @@ class HomeworkProvider extends ChangeNotifier {
     HomeworkService? service,
     TeacherHomeworkStorageService? storage,
     TeacherHomeworkSyncService? syncService,
-  })  : _service = service ?? HomeworkService(),
-        _storage = storage ?? TeacherHomeworkStorageService(),
-        _syncService = syncService ?? TeacherHomeworkSyncService() {
+  }) : _service = service ?? HomeworkService(),
+       _storage = storage ?? TeacherHomeworkStorageService(),
+       _syncService = syncService ?? TeacherHomeworkSyncService() {
     _loadInitialCache();
     _initConnectivityListener();
   }
@@ -151,24 +151,30 @@ class HomeworkProvider extends ChangeNotifier {
         final isOnline = results.any((r) => r != ConnectivityResult.none);
         if (isOnline) {
           _connectivityDebounce?.cancel();
-          _connectivityDebounce = Timer(const Duration(milliseconds: 500), () async {
-            final count = await _storage.getPendingCreationsCount();
-            _pendingOfflineCount = count;
-            if (count > 0 && !_isSyncing) {
-              final canSync = _lastSyncTime == null ||
-                  DateTime.now().difference(_lastSyncTime!).inSeconds >= 5;
-              if (canSync) {
-                debugPrint(
-                  '📶 [HomeworkProvider] Internet connection restored! Auto-syncing $count pending homework creations...',
-                );
-                syncOfflineCreations();
+          _connectivityDebounce = Timer(
+            const Duration(milliseconds: 500),
+            () async {
+              final count = await _storage.getPendingCreationsCount();
+              _pendingOfflineCount = count;
+              if (count > 0 && !_isSyncing) {
+                final canSync =
+                    _lastSyncTime == null ||
+                    DateTime.now().difference(_lastSyncTime!).inSeconds >= 5;
+                if (canSync) {
+                  debugPrint(
+                    '📶 [HomeworkProvider] Internet connection restored! Auto-syncing $count pending homework creations...',
+                  );
+                  syncOfflineCreations();
+                }
               }
-            }
-          });
+            },
+          );
         }
       });
     } catch (e) {
-      debugPrint('⚠️ [HomeworkProvider] Could not initialize connectivity listener: $e');
+      debugPrint(
+        '⚠️ [HomeworkProvider] Could not initialize connectivity listener: $e',
+      );
     }
   }
 
@@ -227,9 +233,20 @@ class HomeworkProvider extends ChangeNotifier {
       _assignments.insert(0, created);
       _successMessage = 'Assignment created successfully!';
     } catch (e) {
-      if (createdOnline) {
-        return true;
+      final errLower = e.toString().toLowerCase();
+      final isNetworkErr =
+          errLower.contains('socketexception') ||
+          errLower.contains('connection') ||
+          errLower.contains('timeout') ||
+          errLower.contains('network') ||
+          errLower.contains('no internet') ||
+          errLower.contains('failed host lookup');
+
+      if (!isNetworkErr) {
+        _error = e.toString().replaceAll('Exception: ', '');
+        return false;
       }
+
       debugPrint(
         '⚠️ [HomeworkProvider] Online creation failed ($e). Saving to offline queue.',
       );
@@ -247,14 +264,18 @@ class HomeworkProvider extends ChangeNotifier {
 
       // Optimistically add to list as draft/offline pending
       final title = (payload['title'] ?? 'New Homework').toString();
-      final className = (payload['className'] ?? payload['class_name'] ?? 'Class').toString();
-      final subjectName = (payload['subjectName'] ?? payload['subject_name'] ?? 'Subject').toString();
+      final className =
+          (payload['className'] ?? payload['class_name'] ?? 'Class').toString();
+      final subjectName =
+          (payload['subjectName'] ?? payload['subject_name'] ?? 'Subject')
+              .toString();
 
       final optimisticItem = TeacherHomeworkModel(
         id: tempId,
         title: title,
         description: (payload['description'] ?? '').toString(),
-        dueDate: payload['dueDate']?.toString() ?? payload['due_date']?.toString(),
+        dueDate:
+            payload['dueDate']?.toString() ?? payload['due_date']?.toString(),
         status: 'DRAFT',
         className: className,
         subjectName: subjectName,
@@ -294,7 +315,8 @@ class HomeworkProvider extends ChangeNotifier {
       _pendingOfflineCount = await _storage.getPendingCreationsCount();
       if (count > 0) {
         _assignments.removeWhere((a) => a.isOfflinePending);
-        _successMessage = '✅ Synced $count offline homework creation${count > 1 ? 's' : ''}!';
+        _successMessage =
+            '✅ Synced $count offline homework creation${count > 1 ? 's' : ''}!';
         await fetchAssignments(silent: true);
       }
       return count;

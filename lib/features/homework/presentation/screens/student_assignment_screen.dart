@@ -451,9 +451,11 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
     final isGraded = item.isGraded;
     final isOverdue = item.isOverdue;
 
+    final parsedDue = item.dueDate != null
+        ? DateTime.tryParse(item.dueDate!)
+        : null;
     final isPastDueDate =
-        item.dueDate != null &&
-        DateTime.now().isAfter(DateTime.parse(item.dueDate!));
+        parsedDue != null && DateTime.now().isAfter(parsedDue);
     final canEdit = !item.isGraded && (!item.isSubmitted || !isPastDueDate);
     final Color statusColor = isGraded
         ? const Color(0xFF0284C7)
@@ -663,7 +665,7 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                   ),
                   if (item.attachments.isNotEmpty)
                     Text(
-                      'ðŸ“Ž ${item.attachments.length} resource${item.attachments.length > 1 ? 's' : ''}',
+                      '📎 ${item.attachments.length} resource${item.attachments.length > 1 ? 's' : ''}',
                       style: const TextStyle(
                         color: Color(0xFF0F766E),
                         fontSize: 11,
@@ -739,18 +741,20 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
       text: item.submissionText ?? '',
     );
     List<PlatformFile> pickedFiles = [];
+    final parsedDue = item.dueDate != null
+        ? DateTime.tryParse(item.dueDate!)
+        : null;
     final isPastDueDate =
-        item.dueDate != null &&
-        DateTime.now().isAfter(DateTime.parse(item.dueDate!));
+        parsedDue != null && DateTime.now().isAfter(parsedDue);
     final canEdit = !item.isGraded && (!item.isSubmitted || !isPastDueDate);
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setStateBottomSheet) {
+          builder: (sheetContext, setStateBottomSheet) {
             return Padding(
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -831,7 +835,7 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Due: ${_formatDate(item.dueDate)}${item.totalMarks != null ? ' â€¢ ${item.totalMarks} Marks' : ''}',
+                                  'Due: ${_formatDate(item.dueDate)}${item.totalMarks != null ? ' • ${item.totalMarks} Marks' : ''}',
                                   style: const TextStyle(
                                     color: AppColors.textMuted,
                                     fontSize: 11.5,
@@ -1447,12 +1451,12 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                               Expanded(
                                 child: OutlinedButton(
                                   onPressed: () async {
-                                    Navigator.pop(context);
+                                    final text = textController.text.trim();
+                                    Navigator.pop(sheetContext);
                                     final success = await provider
                                         .submitAssignment(
                                           item.id,
-                                          submissionText: textController.text
-                                              .trim(),
+                                          submissionText: text,
                                           isFinal: false,
                                           attachments: pickedFiles
                                               .map(
@@ -1463,16 +1467,16 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                                               )
                                               .toList(),
                                         );
-                                    if (context.mounted) {
+                                    if (mounted) {
                                       if (success) {
                                         AppSnackbar.showSuccess(
-                                          context,
+                                          this.context,
                                           provider.successMessage ??
                                               'Draft saved!',
                                         );
                                       } else {
                                         AppSnackbar.showError(
-                                          context,
+                                          this.context,
                                           provider.error ??
                                               'Failed to save draft',
                                         );
@@ -1503,12 +1507,12 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                               Expanded(
                                 child: ElevatedButton(
                                   onPressed: () async {
-                                    Navigator.pop(context);
+                                    final text = textController.text.trim();
+                                    Navigator.pop(sheetContext);
                                     final success = await provider
                                         .submitAssignment(
                                           item.id,
-                                          submissionText: textController.text
-                                              .trim(),
+                                          submissionText: text,
                                           isFinal: true,
                                           attachments: pickedFiles
                                               .map(
@@ -1519,16 +1523,16 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                                               )
                                               .toList(),
                                         );
-                                    if (context.mounted) {
+                                    if (mounted) {
                                       if (success) {
                                         AppSnackbar.showSuccess(
-                                          context,
+                                          this.context,
                                           provider.successMessage ??
                                               'Assignment submitted successfully!',
                                         );
                                       } else {
                                         AppSnackbar.showError(
-                                          context,
+                                          this.context,
                                           provider.error ?? 'Submission failed',
                                         );
                                       }

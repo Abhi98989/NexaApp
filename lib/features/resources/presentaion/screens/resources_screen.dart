@@ -484,7 +484,8 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                               ],
                             );
                             if (result != null &&
-                                result.files.single.path != null) {
+                                result.files.single.path != null &&
+                                ctx.mounted) {
                               setModalState(() {
                                 pickedFilePath = result.files.single.path;
                                 pickedFileName = result.files.single.name;
@@ -789,21 +790,23 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                                 );
                                 if (ctx.mounted) {
                                   Navigator.pop(ctx);
+                                }
+                                if (mounted) {
                                   if (success) {
                                     AppSnackbar.showSuccess(
-                                      context,
+                                      this.context,
                                       'Resource uploaded successfully!',
                                     );
                                   } else {
                                     AppSnackbar.showError(
-                                      context,
+                                      this.context,
                                       'Failed to upload resource.',
                                     );
                                   }
                                 }
                               } catch (e) {
-                                setModalState(() => isUploading = false);
                                 if (ctx.mounted) {
+                                  setModalState(() => isUploading = false);
                                   AppSnackbar.showError(
                                     ctx,
                                     'Error: ${e.toString()}',
@@ -841,7 +844,10 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      titleController.dispose();
+      descController.dispose();
+    });
   }
 
   @override

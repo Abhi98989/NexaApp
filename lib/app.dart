@@ -8,7 +8,6 @@ import 'features/exams/provider/exam_provider.dart';
 import 'features/exams/provider/student_exam_provider.dart';
 import 'features/notice/provider/notice_provider.dart';
 import 'features/notification/provider/notification_provider.dart';
-import 'features/view_image/provider/view_image_provider.dart';
 import 'features/gallery/provider/gallery_provider.dart';
 import 'features/leave/provider/leave_provider.dart';
 import 'features/academics/provider/academics_provider.dart';
@@ -50,7 +49,6 @@ class NexaEduApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => StudentExamProvider()),
         ChangeNotifierProvider(create: (_) => NoticeProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
-        ChangeNotifierProvider(create: (_) => ViewImageProvider()),
         ChangeNotifierProvider(create: (_) => GalleryProvider()),
         ChangeNotifierProvider(create: (_) => LeaveProvider()),
         ChangeNotifierProvider(create: (_) => AcademicsProvider()),

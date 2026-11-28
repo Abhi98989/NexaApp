@@ -32,8 +32,6 @@ import '../../features/savedata/presentation/screens/saved_notices_screen.dart';
 import '../../features/notice/presentation/screens/notice_details_screen.dart';
 import '../../features/notice/presentation/screens/comments_screen.dart';
 import '../../features/view_image/presentation/screens/view_image_screen.dart';
-import '../../features/view_image/presentation/screens/image_details_screen.dart';
-import '../../features/view_image/model/school_image_model.dart';
 import '../../features/resources/presentaion/screens/resources_screen.dart';
 import '../../features/timetable/presentation/screens/student_timetable_screen.dart';
 import '../../features/academic_progress/presentation/screens/academic_progress_screen.dart';
@@ -92,7 +90,6 @@ class AppRouter {
   static const notifications = '/notifications';
   static const savedNotices = '/saved-notices';
   static const viewImage = '/view-image';
-  static const imageDetails = '/image-details';
   static const leaveHistory = '/leave-history';
   static const applyLeave = '/apply-leave';
   static const manageLeave = '/manage-leave';
@@ -180,7 +177,9 @@ class AppRouter {
               settings: const RouteSettings(name: dashboard),
             );
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[AppRouter] Auth guard check failed: $e');
+        }
       }
     }
 
@@ -217,10 +216,14 @@ class AppRouter {
           settings: settings,
         );
       case homework:
-        return MaterialPageRoute(builder: (_) => const HomeworkScreen());
+        return MaterialPageRoute(
+          builder: (_) => const HomeworkScreen(),
+          settings: settings,
+        );
       case studentAssignments:
         return MaterialPageRoute(
           builder: (_) => const StudentAssignmentScreen(),
+          settings: settings,
         );
       case myClasses:
         return MaterialPageRoute(
@@ -238,7 +241,10 @@ class AppRouter {
           settings: settings,
         );
       case createHomework:
-        return MaterialPageRoute(builder: (_) => const CreateHomeworkScreen());
+        return MaterialPageRoute(
+          builder: (_) => const CreateHomeworkScreen(),
+          settings: settings,
+        );
       case viewClass:
         return MaterialPageRoute(
           builder: (_) => const ViewClassScreen(),
@@ -291,7 +297,9 @@ class AppRouter {
           settings: settings,
         );
       case studentExams:
-        final examArgs = settings.arguments as Map<String, dynamic>?;
+        final examArgs = settings.arguments is Map
+            ? settings.arguments as Map
+            : null;
         final initialTab =
             examArgs?['initialTabIndex'] as int? ??
             examArgs?['initialTab'] as int? ??
@@ -379,26 +387,25 @@ class AppRouter {
           settings: settings,
         );
       case noticeFeed:
-        return MaterialPageRoute(builder: (_) => const NoticeHomeScreen());
+        return MaterialPageRoute(
+          builder: (_) => const NoticeHomeScreen(),
+          settings: settings,
+        );
       case notifications:
-        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+        return MaterialPageRoute(
+          builder: (_) => const NotificationsScreen(),
+          settings: settings,
+        );
       case savedNotices:
-        return MaterialPageRoute(builder: (_) => const SavedNoticesScreen());
+        return MaterialPageRoute(
+          builder: (_) => const SavedNoticesScreen(),
+          settings: settings,
+        );
       case viewImage:
         return MaterialPageRoute(
           builder: (_) => const ViewImageScreen(),
           settings: settings,
         );
-      case imageDetails:
-        if (settings.arguments is SchoolImageModel) {
-          return MaterialPageRoute(
-            builder: (_) => ImageDetailsScreen(
-              imageModel: settings.arguments as SchoolImageModel,
-            ),
-            settings: settings,
-          );
-        }
-        return MaterialPageRoute(builder: (_) => const ViewImageScreen());
       case noticeDetails:
         final nId = settings.arguments is String
             ? settings.arguments as String

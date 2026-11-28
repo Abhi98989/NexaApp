@@ -27,6 +27,7 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderUpdate);
+    _provider.dispose();
     _searchController.dispose();
     super.dispose();
   }

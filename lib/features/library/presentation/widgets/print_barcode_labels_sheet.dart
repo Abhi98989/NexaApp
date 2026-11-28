@@ -833,11 +833,12 @@ class _PrintBarcodeLabelsSheetState extends State<PrintBarcodeLabelsSheet> {
   }
 
   Widget _buildBarcodeStickerCard(LibraryBookModel book, String schoolName) {
+    final shortId = book.id.length > 6 ? book.id.substring(0, 6) : book.id;
     final barcodeText = book.barcode?.isNotEmpty == true
         ? book.barcode!
         : (book.accessionNumber?.isNotEmpty == true
               ? book.accessionNumber!
-              : 'BC${book.id.substring(0, 6)}');
+              : 'BC$shortId');
 
     return Container(
       decoration: BoxDecoration(

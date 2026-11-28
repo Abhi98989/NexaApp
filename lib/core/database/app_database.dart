@@ -158,7 +158,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> resetStaleSyncingSubmissions() async {
-    final cutoff = DateTime.now().subtract(const Duration(seconds: 30));
+    final cutoff = DateTime.now().subtract(const Duration(minutes: 5));
     await (update(offlineAttendanceQueue)
           ..where((t) => t.syncStatus.equals('SYNCING') & t.createdAt.isSmallerThanValue(cutoff)))
         .write(
@@ -178,9 +178,21 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteSubmissionsForSession({
     required String classId,
     required String date,
+    String? sectionId,
+    String? subjectId,
   }) async {
-    await (delete(offlineAttendanceQueue)
-          ..where((t) => t.classId.equals(classId) & t.date.equals(date)))
+    await (delete(offlineAttendanceQueue)..where((t) {
+          var expr = t.classId.equals(classId) & t.date.equals(date);
+          expr = expr &
+              (sectionId == null
+                  ? t.sectionId.isNull()
+                  : t.sectionId.equals(sectionId));
+          expr = expr &
+              (subjectId == null
+                  ? t.subjectId.isNull()
+                  : t.subjectId.equals(subjectId));
+          return expr;
+        }))
         .go();
   }
 

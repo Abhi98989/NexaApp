@@ -272,7 +272,16 @@ class ExamProvider extends ChangeNotifier {
         nullifyMarks: !current,
         grade: !current
             ? null
-            : _calculateGrade(_marksEntryStudents[index].obtainedMarks),
+            : _calculateGrade(
+                _marksEntryStudents[index].obtainedMarks,
+                totalMax:
+                    _assignedExams
+                        .where((e) => e.id == _currentSelectedExamId)
+                        .firstOrNull
+                        ?.totalMarks
+                        .toDouble() ??
+                    100.0,
+              ),
       );
       notifyListeners();
     }
@@ -339,8 +348,16 @@ class ExamProvider extends ChangeNotifier {
     return entered.map((s) => s.obtainedMarks!).reduce((a, b) => a < b ? a : b);
   }
 
+  double get _currentPassThreshold =>
+      _assignedExams
+          .where((e) => e.id == _currentSelectedExamId)
+          .firstOrNull
+          ?.passMarks
+          .toDouble() ??
+      40.0;
+
   int get passCount {
-    const passThreshold = 40.0;
+    final passThreshold = _currentPassThreshold;
     return _marksEntryStudents
         .where(
           (s) =>
@@ -352,7 +369,7 @@ class ExamProvider extends ChangeNotifier {
   }
 
   int get failCount {
-    const passThreshold = 40.0;
+    final passThreshold = _currentPassThreshold;
     return _marksEntryStudents
         .where(
           (s) =>

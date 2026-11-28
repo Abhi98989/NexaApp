@@ -391,9 +391,14 @@ class AttendanceProvider with ChangeNotifier {
   /// Alias for refreshing students
   Future<void> fetchStudents() => fetchStudentsForSelectedAssignment();
 
+  bool _pendingFetchStudents = false;
+
   /// Fetch students and their marked attendance records for currently selected class/date
   Future<void> fetchStudentsForSelectedAssignment({bool silent = false}) async {
-    if (_fetchingStudents) return;
+    if (_fetchingStudents) {
+      _pendingFetchStudents = true;
+      return;
+    }
     _fetchingStudents = true;
     final assignment = selectedAssignment;
     if (assignment == null) {
@@ -446,6 +451,10 @@ class AttendanceProvider with ChangeNotifier {
       _loadingStudents = false;
       _fetchingStudents = false;
       notifyListeners();
+      if (_pendingFetchStudents) {
+        _pendingFetchStudents = false;
+        unawaited(fetchStudentsForSelectedAssignment(silent: silent));
+      }
     }
   }
 

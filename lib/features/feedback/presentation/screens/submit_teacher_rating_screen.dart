@@ -368,15 +368,15 @@ class _SubmitTeacherRatingScreenState extends State<SubmitTeacherRatingScreen> {
     final provider = context.watch<FeedbackProvider>();
     final teachersList = (provider.options['teachers'] as List?) ?? [];
 
-    if (_selectedTeacherId != null &&
-        !teachersList.any(
-          (t) => t['user_id']?.toString() == _selectedTeacherId,
-        )) {
-      _selectedTeacherId = null;
-    }
+    final effectiveTeacherId = (_selectedTeacherId != null &&
+            teachersList.any(
+              (t) => t['user_id']?.toString() == _selectedTeacherId,
+            ))
+        ? _selectedTeacherId
+        : null;
 
     final selectedTeacher = teachersList.cast<dynamic>().firstWhere(
-      (t) => t['user_id']?.toString() == _selectedTeacherId,
+      (t) => t['user_id']?.toString() == effectiveTeacherId,
       orElse: () => null,
     );
 

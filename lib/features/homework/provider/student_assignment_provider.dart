@@ -261,6 +261,19 @@ class StudentAssignmentProvider extends ChangeNotifier {
       }
       return false;
     } catch (e) {
+      final errLower = e.toString().toLowerCase();
+      final isNetworkErr = errLower.contains('socketexception') ||
+          errLower.contains('connection') ||
+          errLower.contains('timeout') ||
+          errLower.contains('network') ||
+          errLower.contains('no internet') ||
+          errLower.contains('failed host lookup');
+
+      if (!isNetworkErr) {
+        _error = e.toString().replaceAll('Exception: ', '');
+        return false;
+      }
+
       debugPrint(
         '⚠️ [StudentAssignmentProvider] Online submission failed ($e). Enqueuing to Offline Queue.',
       );

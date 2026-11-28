@@ -56,6 +56,7 @@ class _ViewClassScreenState extends State<ViewClassScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderUpdate);
+    _provider.dispose();
     super.dispose();
   }
 

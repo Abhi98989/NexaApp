@@ -1603,7 +1603,7 @@ class _ExamDashboardScreenState extends State<ExamDashboardScreen>
                               child: SizedBox(
                                 height: 32,
                                 child: TextFormField(
-                                  key: ValueKey('th_${s.id}_${s.theoryMarks}'),
+                                  key: ValueKey('th_${s.id}_${s.isAbsent}'),
                                   initialValue: s.isAbsent
                                       ? ''
                                       : (s.theoryMarks?.toString() ?? ''),
@@ -1663,7 +1663,7 @@ class _ExamDashboardScreenState extends State<ExamDashboardScreen>
                                 height: 32,
                                 child: TextFormField(
                                   key: ValueKey(
-                                    'pr_${s.id}_${s.practicalMarks}',
+                                    'pr_${s.id}_${s.isAbsent}',
                                   ),
                                   initialValue: s.isAbsent
                                       ? ''
@@ -1747,7 +1747,7 @@ class _ExamDashboardScreenState extends State<ExamDashboardScreen>
                                 height: 32,
                                 child: TextFormField(
                                   key: ValueKey(
-                                    'th_${s.id}_${s.theoryMarks ?? s.obtainedMarks}',
+                                    'th_${s.id}_${s.isAbsent}',
                                   ),
                                   initialValue: s.isAbsent
                                       ? ''
@@ -1812,7 +1812,7 @@ class _ExamDashboardScreenState extends State<ExamDashboardScreen>
                                 height: 32,
                                 child: TextFormField(
                                   key: ValueKey(
-                                    'pr_${s.id}_${s.practicalMarks ?? s.obtainedMarks}',
+                                    'pr_${s.id}_${s.isAbsent}',
                                   ),
                                   initialValue: s.isAbsent
                                       ? ''
@@ -1877,7 +1877,7 @@ class _ExamDashboardScreenState extends State<ExamDashboardScreen>
                                 height: 32,
                                 child: TextFormField(
                                   key: ValueKey(
-                                    'mark_${s.id}_${s.obtainedMarks}',
+                                    'mark_${s.id}_${s.isAbsent}',
                                   ),
                                   initialValue: s.isAbsent
                                       ? ''

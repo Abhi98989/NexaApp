@@ -1,6 +1,23 @@
 class ApiEndpoints {
   static const baseUrl = 'https://edu.thenexaedu.com/api/v1';
 
+  static String get origin {
+    final uri = Uri.parse(baseUrl);
+    return '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+  }
+
+  /// Resolves a relative or absolute media/API path against the configured origin.
+  static String resolveUrl(String? rawUrl) {
+    if (rawUrl == null) return '';
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty || trimmed == 'null') return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final normalized = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$origin$normalized';
+  }
+
   // Auth Endpoints
   static const login = '/auth/login';
   static const logout = '/auth/logout';
@@ -156,6 +173,5 @@ class ApiEndpoints {
   static const platformNotifications = '/platform/notifications';
 
   // School / Institution Details
-  static String schoolDetails(String id) =>
-      'https://edu.thenexaedu.com/api/schools/$id';
+  static String schoolDetails(String id) => '$origin/api/schools/$id';
 }

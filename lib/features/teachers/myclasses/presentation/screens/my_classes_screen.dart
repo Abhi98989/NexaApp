@@ -18,11 +18,13 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
   void initState() {
     super.initState();
     _provider = MyClassProvider()..addListener(_onProviderUpdate);
+    _provider.loadClasses();
   }
 
   @override
   void dispose() {
     _provider.removeListener(_onProviderUpdate);
+    _provider.dispose();
     super.dispose();
   }
 

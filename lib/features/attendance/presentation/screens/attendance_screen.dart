@@ -1265,12 +1265,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.border),
               ),
-              child: TextField(
+              child: TextFormField(
+                key: ValueKey('reason_${student.studentId}_${student.status.name}'),
                 enabled: !provider.isReadOnly,
-                controller: TextEditingController(text: student.reason)
-                  ..selection = TextSelection.collapsed(
-                    offset: student.reason?.length ?? 0,
-                  ),
+                initialValue: student.reason ?? '',
                 onChanged: (val) =>
                     provider.updateStudentReason(student.studentId, val),
                 style: const TextStyle(

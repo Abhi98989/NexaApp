@@ -17,104 +17,73 @@ class NoticeService {
   bool? get canPublish => _canPublish;
 
   // 1. Fetch Student Notices
-  Future<List<NoticeModel>> fetchStudentNotices() async {
+  Future<List<NoticeModel>> fetchRoleNotices({
+    required String endpoint,
+    required String cacheKey,
+    bool? defaultCanPublish,
+  }) async {
     try {
-      _canPublish = false;
-      final response = await _httpHelper.get(ApiEndpoints.studentNotices);
+      if (defaultCanPublish != null) {
+        _canPublish = defaultCanPublish;
+      }
+      final response = await _httpHelper.get(endpoint);
+      List<dynamic>? rawList;
 
-      if (response.data != null && response.data is Map) {
+      if (response.data is Map) {
         final map = response.data as Map;
-        final list = map['data'] as List? ?? [];
-        try {
-          LocalStorage().saveData('cached_notices', jsonEncode(list));
-        } catch (_) {}
-        return list.map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-      } else if (response.data != null && response.data is List) {
-        final list = response.data as List;
-        try {
-          LocalStorage().saveData('cached_notices', jsonEncode(list));
-        } catch (_) {}
-        return list
+        if (map['can_publish'] != null) {
+          _canPublish = map['can_publish'] == true;
+        }
+        rawList = map['data'] as List? ?? [];
+      } else if (response.data is List) {
+        rawList = response.data as List;
+      }
+
+      if (rawList != null) {
+        await LocalStorage().saveData(cacheKey, jsonEncode(rawList));
+        return rawList
             .map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList();
       }
       return [];
     } catch (e) {
-      debugPrint('❌ Error fetching student notices: $e. Checking cache.');
-      final cached = _getCachedNotices();
+      debugPrint('❌ Error fetching notices ($endpoint): $e. Checking cache.');
+      final cached = getCachedNotices(cacheKey);
       if (cached.isNotEmpty) return cached;
       rethrow;
     }
   }
+
+  // 1. Fetch Student Notices
+  Future<List<NoticeModel>> fetchStudentNotices() => fetchRoleNotices(
+        endpoint: ApiEndpoints.studentNotices,
+        cacheKey: 'cached_notices_student',
+        defaultCanPublish: false,
+      );
 
   // 2. Fetch Teacher Notices
-  Future<List<NoticeModel>> fetchTeacherNotices() async {
-    try {
-      final response = await _httpHelper.get(ApiEndpoints.teacherNotices);
-
-      if (response.data != null && response.data is Map) {
-        final map = response.data as Map;
-        if (map['can_publish'] != null) {
-          _canPublish = map['can_publish'] == true;
-        }
-        final list = map['data'] as List? ?? [];
-        try {
-          LocalStorage().saveData('cached_notices', jsonEncode(list));
-        } catch (_) {}
-        return list.map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-      } else if (response.data != null && response.data is List) {
-        final list = response.data as List;
-        try {
-          LocalStorage().saveData('cached_notices', jsonEncode(list));
-        } catch (_) {}
-        return list
-            .map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList();
-      }
-      return [];
-    } catch (e) {
-      debugPrint('❌ Error fetching teacher notices: $e. Checking cache.');
-      final cached = _getCachedNotices();
-      if (cached.isNotEmpty) return cached;
-      rethrow;
-    }
-  }
+  Future<List<NoticeModel>> fetchTeacherNotices() => fetchRoleNotices(
+        endpoint: ApiEndpoints.teacherNotices,
+        cacheKey: 'cached_notices_teacher',
+      );
 
   // 3. Fetch Admin Notices
-  Future<List<NoticeModel>> fetchAdminNotices() async {
-    try {
-      final response = await _httpHelper.get(ApiEndpoints.adminNotices);
-      if (response.data != null && response.data is Map) {
-        final map = response.data as Map;
-        if (map['can_publish'] != null) {
-          _canPublish = map['can_publish'] == true;
-        } else {
-          _canPublish = true;
-        }
-        final list = map['data'] as List? ?? [];
-        try {
-          LocalStorage().saveData('cached_notices', jsonEncode(list));
-        } catch (_) {}
-        return list.map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-      }
-      _canPublish = true;
-      return [];
-    } catch (e) {
-      debugPrint('❌ Error fetching admin notices: $e. Checking cache.');
-      final cached = _getCachedNotices();
-      if (cached.isNotEmpty) return cached;
-      rethrow;
-    }
-  }
+  Future<List<NoticeModel>> fetchAdminNotices() => fetchRoleNotices(
+        endpoint: ApiEndpoints.adminNotices,
+        cacheKey: 'cached_notices_admin',
+        defaultCanPublish: true,
+      );
 
-  List<NoticeModel> _getCachedNotices() {
+  List<NoticeModel> getCachedNotices(String cacheKey) {
     try {
-      final cachedStr = LocalStorage().getDataSync('cached_notices');
+      final cachedStr = LocalStorage().getDataSync(cacheKey);
       if (cachedStr is String && cachedStr.isNotEmpty) {
         final list = jsonDecode(cachedStr) as List;
         return list.map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('⚠️ [NoticeService] Cache read error ($cacheKey): $e');
+    }
     return [];
   }
 

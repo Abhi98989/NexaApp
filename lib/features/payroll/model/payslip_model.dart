@@ -30,7 +30,9 @@ class PayslipModel {
       allowances: (json['allowances'] ?? 0).toDouble(),
       deductions: (json['deductions'] ?? 0).toDouble(),
       status: json['status'] ?? 'Pending',
-      issueDate: DateTime.parse(json['issueDate']),
+      issueDate:
+          DateTime.tryParse(json['issueDate']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 

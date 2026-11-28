@@ -38,11 +38,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final chatProv = Provider.of<ChatProvider>(context, listen: false);
-      chatProv.loadMessages(
-        widget.roomId,
-        silent: chatProv.currentRoomMessages.isNotEmpty,
-      );
+      chatProv.clearCurrentRoom();
+      chatProv.loadMessages(widget.roomId);
     });
 
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {

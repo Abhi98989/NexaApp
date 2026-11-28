@@ -1,13 +1,24 @@
+import '../../../core/constants/api_endpoints.dart';
 import '../../../shared/enums/user_role.dart';
 import 'institution_profile_model.dart';
 
+int? _asInt(dynamic v) {
+  if (v == null) return null;
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  return int.tryParse(v.toString());
+}
+
+double? _asDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is double) return v;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString());
+}
+
 String? resolveNetworkUrl(dynamic rawUrl) {
-  if (rawUrl == null) return null;
-  final str = rawUrl.toString().trim();
-  if (str.isEmpty || str == 'null' || str == 'N/A') return null;
-  if (str.startsWith('http://') || str.startsWith('https://')) return str;
-  if (str.startsWith('/')) return 'https://edu.thenexaedu.com$str';
-  return 'https://edu.thenexaedu.com/$str';
+  final resolved = ApiEndpoints.resolveUrl(rawUrl?.toString());
+  return resolved.isEmpty ? null : resolved;
 }
 
 /// Unified profile model that works for all roles (teacher, student, admin, parent).
@@ -303,20 +314,16 @@ class UserProfile {
       subjectsTaught: (json['subjectsTaught'] ?? json['subjects_taught'])
           ?.toString(),
       totalClasses: stats != null
-          ? (stats['assignedClasses'] as int?)
-          : (json['total_classes'] as int?),
-      totalStudents: json['total_students'] as int?,
+          ? _asInt(stats['assignedClasses'])
+          : _asInt(json['total_classes']),
+      totalStudents: _asInt(json['total_students']),
       attendanceCompletion: stats != null && stats['attendanceRate'] != null
-          ? ((stats['attendanceRate'] as num) / 100).toDouble()
-          : (json['attendance_completion'] != null
-                ? (json['attendance_completion'] as num).toDouble()
-                : null),
-      assignmentsCreated: json['assignments_created'] as int?,
-      experienceYears: stats != null
-          ? (stats['experienceYears'] as int?)
-          : null,
-      weeklyPeriods: stats != null ? (stats['weeklyPeriods'] as int?) : null,
-      pendingTasks: stats != null ? (stats['pendingTasks'] as int?) : null,
+          ? (_asDouble(stats['attendanceRate']) ?? 0) / 100
+          : _asDouble(json['attendance_completion']),
+      assignmentsCreated: _asInt(json['assignments_created']),
+      experienceYears: stats != null ? _asInt(stats['experienceYears']) : null,
+      weeklyPeriods: stats != null ? _asInt(stats['weeklyPeriods']) : null,
+      pendingTasks: stats != null ? _asInt(stats['pendingTasks']) : null,
       certificatesUrl: resolveNetworkUrl(
         json['certificatesUrl'] ?? json['certificates_url'],
       ),
@@ -523,7 +530,8 @@ class ProfileClassAssignment {
     return ProfileClassAssignment(
       className: (json['class_name'] ?? json['className'] ?? '').toString(),
       subject: (json['subject'] ?? '').toString(),
-      studentCount: (json['student_count'] ?? json['studentCount'] ?? 0) as int,
+      studentCount:
+          _asInt(json['student_count'] ?? json['studentCount']) ?? 0,
       iconType: (json['icon_type'] ?? json['iconType'] ?? 'default').toString(),
     );
   }

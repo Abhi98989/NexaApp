@@ -287,16 +287,21 @@ class UiHelpers {
     String fullUrl, {
     ValueNotifier<double>? progressNotifier,
   }) async {
+    String? customBaseUrl;
+    if (!kReleaseMode) {
+      customBaseUrl = THttpHelper().storage
+          .getDataSync('baseUrl')
+          ?.toString()
+          .trim();
+    }
     final Map<String, dynamic> authHeaders = {'Accept': '*/*'};
-    if (THttpHelper.isTrustedApiHost(fullUrl)) {
-      final rawHeaders = await THttpHelper().getHeaders();
+    if (THttpHelper.isTrustedApiHost(fullUrl, customBaseUrl: customBaseUrl)) {
+      final rawHeaders = await THttpHelper().getHeaders(url: fullUrl);
       authHeaders.addAll(rawHeaders);
       authHeaders.remove('Content-Type');
       authHeaders['Accept'] = '*/*';
     }
-
     final urlsToTry = <String>[fullUrl];
-
     // Generate fallback variants between /api/v1/uploads and /uploads
     if (fullUrl.contains('/api/v1/uploads/')) {
       urlsToTry.add(fullUrl.replaceFirst('/api/v1/uploads/', '/uploads/'));
@@ -310,7 +315,8 @@ class UiHelpers {
         if (kDebugMode) {
           debugPrint('📁 Fetching File URL: $url');
         }
-        final requestHeaders = THttpHelper.isTrustedApiHost(url)
+        final requestHeaders =
+            THttpHelper.isTrustedApiHost(url, customBaseUrl: customBaseUrl)
             ? authHeaders
             : const {'Accept': '*/*'};
         final response = await _downloadDio.get<List<int>>(
@@ -347,10 +353,20 @@ class UiHelpers {
     throw Exception('Failed to fetch file from all candidate URLs');
   }
 
-  /// Opens/Views a file directly without saving permanently to Public Downloads.
-  static Future<void> viewFileUrl(
+  /// Shared file fetch + progress dialog wrapper used by [viewFileUrl] and [downloadFileUrl].
+  static Future<void> _fetchAndHandleFile(
     String fileUrl, {
     BuildContext? context,
+    required String loadingPrefix,
+    required String webErrorMessage,
+    required String errorPrefix,
+    required String defaultFileName,
+    required Future<void> Function(
+      String fullUrl,
+      String fileName,
+      Uint8List bytes,
+      File tempFile,
+    ) onBytesReady,
   }) async {
     if (fileUrl.trim().isEmpty) return;
     final fullUrl = await _getAbsoluteUrl(fileUrl);
@@ -359,15 +375,13 @@ class UiHelpers {
       final uri = Uri.parse(fullUrl);
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, webOnlyWindowName: '_blank');
-      } else {
-        if (context != null && context.mounted) {
-          AppSnackbar.showError(context, 'Could not launch file');
-        }
+      } else if (context != null && context.mounted) {
+        AppSnackbar.showError(context, webErrorMessage);
       }
       return;
     }
 
-    final ValueNotifier<double> progressNotifier = ValueNotifier<double>(0.0);
+    final progressNotifier = ValueNotifier<double>(0.0);
     bool dialogShowing = false;
 
     if (context != null && context.mounted) {
@@ -398,8 +412,8 @@ class UiHelpers {
                         final percentage = (value * 100).toInt();
                         return Text(
                           value > 0
-                              ? 'Opening File... $percentage%'
-                              : 'Preparing File...',
+                              ? '$loadingPrefix... $percentage%'
+                              : '$loadingPrefix...',
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -415,6 +429,13 @@ class UiHelpers {
           );
         },
       );
+    }
+
+    void closeProgressDialog() {
+      if (dialogShowing && context != null && context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        dialogShowing = false;
+      }
     }
 
     try {
@@ -436,231 +457,121 @@ class UiHelpers {
         throw Exception('Empty file received');
       }
 
-      final Uint8List bytes = Uint8List.fromList(response.data!);
+      final bytes = Uint8List.fromList(response.data!);
       String fileName = uri.pathSegments.isNotEmpty
           ? uri.pathSegments.last
-          : 'temp_file';
+          : defaultFileName;
       fileName = fileName.split('?').first;
-      if (fileName.isEmpty) fileName = 'temp_file';
+      if (fileName.isEmpty) fileName = defaultFileName;
 
-      final tempDir = Directory.systemTemp;
-      final tempFile = File('${tempDir.path}/$fileName');
+      final tempFile = File('${Directory.systemTemp.path}/$fileName');
       await tempFile.writeAsBytes(bytes);
 
-      if (dialogShowing && context != null && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-        dialogShowing = false;
-      }
-
-      final mimeType = _getMimeType(fileName);
-      final isImage =
-          mimeType.startsWith('image/') ||
-          fileName.toLowerCase().endsWith('.jpg') ||
-          fileName.toLowerCase().endsWith('.jpeg') ||
-          fileName.toLowerCase().endsWith('.png') ||
-          fileName.toLowerCase().endsWith('.webp') ||
-          fileName.toLowerCase().endsWith('.gif');
-
-      if (isImage && context != null && context.mounted) {
-        await InAppImageViewer.show(
-          context,
-          title: fileName,
-          fileUrl: fullUrl,
-          imageBytes: bytes,
-          localFilePath: tempFile.path,
-        );
-      } else {
-        await OpenFile.open(tempFile.path);
-      }
+      closeProgressDialog();
+      await onBytesReady(fullUrl, fileName, bytes, tempFile);
     } on DioException catch (e) {
       if (kDebugMode) {
         debugPrint("❌ File URL: ${e.requestOptions.uri}");
         debugPrint("❌ Status: ${e.response?.statusCode}");
         debugPrint("❌ Response: ${e.response?.data}");
       }
-
-      if (dialogShowing && context != null && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
+      closeProgressDialog();
       if (context != null && context.mounted) {
         AppSnackbar.showError(
           context,
-          'Could not view file (HTTP ${e.response?.statusCode ?? 'Error'})',
+          '$errorPrefix (HTTP ${e.response?.statusCode ?? 'Error'})',
         );
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('File view error: $e');
+        debugPrint('$errorPrefix: $e');
       }
-      if (dialogShowing && context != null && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
+      closeProgressDialog();
       if (context != null && context.mounted) {
         AppSnackbar.showError(
           context,
-          'Could not view file: ${e.toString().replaceAll('Exception: ', '')}',
+          '$errorPrefix: ${e.toString().replaceAll('Exception: ', '')}',
         );
       }
+    } finally {
+      progressNotifier.dispose();
     }
+  }
+
+  /// Opens/Views a file directly without saving permanently to Public Downloads.
+  static Future<void> viewFileUrl(
+    String fileUrl, {
+    BuildContext? context,
+  }) {
+    return _fetchAndHandleFile(
+      fileUrl,
+      context: context,
+      loadingPrefix: 'Opening File',
+      webErrorMessage: 'Could not launch file',
+      errorPrefix: 'Could not view file',
+      defaultFileName: 'temp_file',
+      onBytesReady: (fullUrl, fileName, bytes, tempFile) async {
+        final mimeType = _getMimeType(fileName);
+        final lower = fileName.toLowerCase();
+        final isImage =
+            mimeType.startsWith('image/') ||
+            lower.endsWith('.jpg') ||
+            lower.endsWith('.jpeg') ||
+            lower.endsWith('.png') ||
+            lower.endsWith('.webp') ||
+            lower.endsWith('.gif');
+
+        if (isImage && context != null && context.mounted) {
+          await InAppImageViewer.show(
+            context,
+            title: fileName,
+            fileUrl: fullUrl,
+            imageBytes: bytes,
+            localFilePath: tempFile.path,
+          );
+        } else {
+          await OpenFile.open(tempFile.path);
+        }
+      },
+    );
   }
 
   /// Downloads a file and saves it to the phone's public Downloads folder.
   static Future<void> downloadFileUrl(
     String fileUrl, {
     BuildContext? context,
-  }) async {
-    if (fileUrl.trim().isEmpty) return;
-    final fullUrl = await _getAbsoluteUrl(fileUrl);
+  }) {
+    return _fetchAndHandleFile(
+      fileUrl,
+      context: context,
+      loadingPrefix: 'Downloading File',
+      webErrorMessage: 'Could not launch download',
+      errorPrefix: 'Could not download file',
+      defaultFileName: 'downloaded_file',
+      onBytesReady: (fullUrl, fileName, bytes, tempFile) async {
+        final mimeType = _getMimeType(fileName);
+        await PublicFileSaver().save(
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: mimeType,
+        );
 
-    if (kIsWeb) {
-      final uri = Uri.parse(fullUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, webOnlyWindowName: '_blank');
-      } else {
         if (context != null && context.mounted) {
-          AppSnackbar.showError(context, 'Could not launch download');
-        }
-      }
-      return;
-    }
-
-    final ValueNotifier<double> progressNotifier = ValueNotifier<double>(0.0);
-    bool dialogShowing = false;
-
-    if (context != null && context.mounted) {
-      dialogShowing = true;
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return PopScope(
-            canPop: false,
-            child: AlertDialog(
-              backgroundColor: AppColors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              content: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(
-                      color: AppColors.deepForest,
-                    ),
-                    const SizedBox(height: 20),
-                    ValueListenableBuilder<double>(
-                      valueListenable: progressNotifier,
-                      builder: (ctx, value, _) {
-                        final percentage = (value * 100).toInt();
-                        return Text(
-                          value > 0
-                              ? 'Downloading File... $percentage%'
-                              : 'Downloading File...',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                            color: AppColors.deepForest,
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
+          AppSnackbar.show(
+            context,
+            message: 'Saved to Downloads',
+            type: AppSnackbarType.success,
+            action: SnackBarAction(
+              label: 'OPEN',
+              textColor: Colors.amberAccent,
+              onPressed: () {
+                OpenFile.open(tempFile.path);
+              },
             ),
           );
-        },
-      );
-    }
-
-    try {
-      final uri = Uri.parse(fullUrl);
-      if (!uri.hasScheme || uri.host.isEmpty) {
-        throw Exception('Invalid file URL');
-      }
-
-      final response = await _fetchFileBytesWithFallback(
-        fullUrl,
-        progressNotifier: progressNotifier,
-      );
-
-      if (kDebugMode) {
-        debugPrint('✅ File response: ${response.statusCode}');
-      }
-
-      if (response.data == null || response.data!.isEmpty) {
-        throw Exception('Empty file received');
-      }
-
-      final Uint8List bytes = Uint8List.fromList(response.data!);
-      String fileName = uri.pathSegments.isNotEmpty
-          ? uri.pathSegments.last
-          : 'downloaded_file';
-      fileName = fileName.split('?').first;
-      if (fileName.isEmpty) fileName = 'downloaded_file';
-
-      final mimeType = _getMimeType(fileName);
-
-      await PublicFileSaver().save(
-        bytes: bytes,
-        fileName: fileName,
-        mimeType: mimeType,
-      );
-
-      final tempDir = Directory.systemTemp;
-      final tempFile = File('${tempDir.path}/$fileName');
-      await tempFile.writeAsBytes(bytes);
-
-      if (dialogShowing && context != null && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-        dialogShowing = false;
-      }
-
-      if (context != null && context.mounted) {
-        AppSnackbar.show(
-          context,
-          message: 'Saved to Downloads',
-          type: AppSnackbarType.success,
-          action: SnackBarAction(
-            label: 'OPEN',
-            textColor: Colors.amberAccent,
-            onPressed: () {
-              OpenFile.open(tempFile.path);
-            },
-          ),
-        );
-      }
-    } on DioException catch (e) {
-      if (kDebugMode) {
-        debugPrint("❌ File URL: ${e.requestOptions.uri}");
-        debugPrint("❌ Status: ${e.response?.statusCode}");
-        debugPrint("❌ Response: ${e.response?.data}");
-      }
-
-      if (dialogShowing && context != null && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-      if (context != null && context.mounted) {
-        AppSnackbar.showError(
-          context,
-          'Could not download file (HTTP ${e.response?.statusCode ?? 'Error'})',
-        );
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('File download error: $e');
-      }
-      if (dialogShowing && context != null && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-      if (context != null && context.mounted) {
-        AppSnackbar.showError(
-          context,
-          'Could not download file: ${e.toString().replaceAll('Exception: ', '')}',
-        );
-      }
-    }
+        }
+      },
+    );
   }
 
   /// Alias for backward compatibility

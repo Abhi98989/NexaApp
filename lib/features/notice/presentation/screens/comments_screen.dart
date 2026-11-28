@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/utils/ui_helpers.dart';
 import 'package:sikshya_nexa/core/widgets/app_avatar.dart';
-import '../../model/notice_model.dart';
 import '../../provider/notice_provider.dart';
 
 class CommentsScreen extends StatefulWidget {
@@ -77,16 +76,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
         ),
         title: Consumer<NoticeProvider>(
           builder: (context, provider, _) {
-            NoticeModel? notice;
-            try {
-              notice = provider.notices.firstWhere(
-                (n) => n.id == widget.noticeId,
-              );
-            } catch (_) {
-              if (provider.notices.isNotEmpty) {
-                notice = provider.notices.first;
-              }
-            }
+            final notice = provider.notices
+                .where((n) => n.id == widget.noticeId)
+                .firstOrNull;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

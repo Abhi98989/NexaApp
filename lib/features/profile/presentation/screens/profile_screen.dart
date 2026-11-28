@@ -173,14 +173,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 14),
 
                         if (_selectedTab == 0) ...[
-                          // School Banner
-                          if (profile.institutionName != null &&
-                              profile.institutionName!.isNotEmpty)
-                            // _buildSchoolBanner(profile),
-                            if (profile.institutionName != null &&
-                                profile.institutionName!.isNotEmpty)
-                              // Profile Main Card (Header)
-                              _buildProfileCard(profile),
+                          // Profile Main Card (Header)
+                          _buildProfileCard(profile),
                           const SizedBox(height: 14),
 
                           // KPI Metrics (6 Cards in grid)
@@ -548,18 +542,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildKpiMetricsGrid(UserProfile profile) {
     final assignedClasses = profile.totalClasses ?? 1;
-    final subjectsCount = profile.subjectsTaught != null
+    final subjectsCount = profile.subjectsTaught != null &&
+            profile.subjectsTaught!.trim().isNotEmpty
         ? profile.subjectsTaught!.split(',').length
-        : 1;
+        : profile.subjects.length;
     final experience = profile.experienceYears != null
         ? '${profile.experienceYears} Yrs'
-        : '3+ Yrs';
+        : '—';
     final attendanceRate = profile.attendanceCompletion != null
         ? '${(profile.attendanceCompletion! * 100).toInt()}%'
-        : '96%';
+        : '—';
     final periods = profile.weeklyPeriods != null
         ? '${profile.weeklyPeriods}/wk'
-        : '24/wk';
+        : '—';
     final pendingTasks = profile.pendingTasks ?? 0;
 
     return LayoutBuilder(
@@ -628,19 +623,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         _DetailRow(
           label: 'Department',
-          value: profile.department ?? 'Academic',
+          value: profile.department ?? '—',
         ),
         _DetailRow(
           label: 'Designation',
-          value: profile.designation ?? profile.title ?? 'Teacher',
+          value: profile.designation ?? profile.title ?? '—',
         ),
         _DetailRow(
           label: 'Qualification',
-          value: profile.qualification ?? 'Bachelor of Education (B.Ed)',
+          value: profile.qualification ?? '—',
         ),
         _DetailRow(
           label: 'Specialization',
-          value: profile.specialization ?? 'Mathematics & Science',
+          value: profile.specialization ?? '—',
         ),
         _DetailRow(
           label: 'Joining Date',
@@ -648,7 +643,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         _DetailRow(
           label: 'Employment Type',
-          value: profile.employmentType ?? 'Full Time',
+          value: profile.employmentType ?? '—',
         ),
         _DetailRow(
           label: 'Account Status',
@@ -665,27 +660,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       icon: Icons.person_pin_outlined,
       children: [
         _DetailRow(label: 'Full Name', value: profile.fullName),
-        _DetailRow(label: 'Gender', value: profile.gender ?? 'Male'),
+        _DetailRow(label: 'Gender', value: profile.gender ?? '—'),
         _DetailRow(
           label: 'Date of Birth',
-          value: _formatDate(profile.dob ?? '1992-05-14'),
+          value: _formatDate(profile.dob),
         ),
         _DetailRow(
           label: 'Nationality',
-          value: profile.nationality ?? 'Nepali',
+          value: profile.nationality ?? '—',
         ),
-        _DetailRow(label: 'Blood Group', value: profile.bloodGroup ?? 'O+'),
+        _DetailRow(label: 'Blood Group', value: profile.bloodGroup ?? '—'),
         _DetailRow(
           label: 'Marital Status',
-          value: profile.maritalStatus ?? 'Married',
+          value: profile.maritalStatus ?? '—',
         ),
         _DetailRow(
           label: 'Languages',
-          value: profile.language ?? 'Nepali, English, Hindi',
+          value: profile.language ?? '—',
         ),
         _DetailRow(
           label: 'Current Address',
-          value: profile.address ?? 'Pokhara, Nepal',
+          value: profile.address ?? '—',
         ),
       ],
     );
@@ -735,8 +730,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildAcademicAssignmentCard(UserProfile profile) {
-    final classTeacher = profile.classTeacherOf ?? 'Grade 10';
-    final subjects = profile.subjectsTaught ?? 'Mathematics, Science';
+    final classTeacher = profile.classTeacherOf ?? '—';
+    final subjects = profile.subjectsTaught ?? '—';
 
     return _SectionCard(
       title: 'Academic Assignment',
@@ -744,15 +739,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         _DetailRow(label: 'Class Teacher Of', value: classTeacher),
         _DetailRow(label: 'Subjects Taught', value: subjects),
-        const _DetailRow(
-          label: 'Assigned Shift',
-          value: 'Morning (6:30 AM - 1:00 PM)',
-        ),
-        const _DetailRow(
-          label: 'Active Sections',
-          value: 'Section A, Section B',
-        ),
-        const _DetailRow(label: 'Exam Duty', value: 'Yes (Mid Term, Final)'),
       ],
     );
   }
@@ -769,12 +755,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final estYear = inst?.establishedYear ?? profile.schoolEstablishedYear;
     final panNo = inst?.panVatNumber ?? profile.schoolPanNumber ?? '—';
     final regNo = inst?.registrationNumber ?? profile.schoolRegNumber ?? '—';
-    final street = inst?.address ?? profile.schoolAddress ?? 'Pokhara';
-    final region = inst?.region ?? profile.schoolRegion ?? 'Gandaki';
-    final district = inst?.district ?? profile.schoolDistrict ?? 'kaski';
-    final city =
-        inst?.city ?? profile.schoolCity ?? 'pokhara metropolitan city';
-    final ward = inst?.ward ?? profile.schoolWard ?? '7';
+    final street = inst?.address ?? profile.schoolAddress ?? '—';
+    final region = inst?.region ?? profile.schoolRegion ?? '—';
+    final district = inst?.district ?? profile.schoolDistrict ?? '—';
+    final city = inst?.city ?? profile.schoolCity ?? '—';
+    final ward = inst?.ward ?? profile.schoolWard ?? '—';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

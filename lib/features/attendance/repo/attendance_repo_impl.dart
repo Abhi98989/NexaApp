@@ -185,8 +185,15 @@ class AttendanceRepoImpl implements AttendanceRepo {
       final serverHasSession = data['sessionId'] != null && students.any((s) => s.status != AttendanceStatus.unmarked);
       if (serverHasSession) {
         try {
-          await _db.deleteSubmissionsForSession(classId: classId, date: date);
-        } catch (_) {}
+          await _db.deleteSubmissionsForSession(
+            classId: classId,
+            date: date,
+            sectionId: sectionId,
+            subjectId: subjectId,
+          );
+        } catch (e) {
+          debugPrint('⚠️ [AttendanceRepo] Failed to delete session queue: $e');
+        }
       } else {
         // If there is an offline submission pending for this session, overlay it so pending marks are visible
         try {
@@ -319,7 +326,12 @@ class AttendanceRepoImpl implements AttendanceRepo {
       // Successfully submitted online; clear any matching queue item if it existed
       await _db.updateSyncStatus(id: sessionId, status: 'SYNCED');
       await _db.deleteSyncedSubmissions();
-      await _db.deleteSubmissionsForSession(classId: classId, date: date);
+      await _db.deleteSubmissionsForSession(
+        classId: classId,
+        date: date,
+        sectionId: sectionId,
+        subjectId: subjectId,
+      );
       return serverSessionId;
     } catch (e) {
       final errStr = e.toString().toLowerCase();

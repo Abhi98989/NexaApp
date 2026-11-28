@@ -1112,8 +1112,9 @@ class _ClassProgressCard extends StatelessWidget {
       }
     }
 
-    // Auto-load plan for selectedClass
+    // Auto-load plan for selectedClass once per class selection
     if (selectedClass != null &&
+        myClassProvider.selectedClassId != selectedClass.id &&
         myClassProvider.currentLessonPlan == null &&
         !myClassProvider.isLoadingLessonPlan) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

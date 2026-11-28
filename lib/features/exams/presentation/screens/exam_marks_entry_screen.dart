@@ -65,7 +65,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   @override
@@ -437,7 +437,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
                                       ),
                                       child: TextFormField(
                                         key: ValueKey(
-                                          'th_${student.id}_${student.theoryMarks}',
+                                          'th_${student.id}_${student.isAbsent}',
                                         ),
                                         initialValue: student.isAbsent
                                             ? ''
@@ -505,7 +505,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
                                       ),
                                       child: TextFormField(
                                         key: ValueKey(
-                                          'pr_${student.id}_${student.practicalMarks}',
+                                          'pr_${student.id}_${student.isAbsent}',
                                         ),
                                         initialValue: student.isAbsent
                                             ? ''
@@ -601,7 +601,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
                                       ),
                                       child: TextFormField(
                                         key: ValueKey(
-                                          'th_${student.id}_${student.theoryMarks ?? student.obtainedMarks}',
+                                          'th_${student.id}_${student.isAbsent}',
                                         ),
                                         initialValue: student.isAbsent
                                             ? ''
@@ -673,7 +673,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
                                       ),
                                       child: TextFormField(
                                         key: ValueKey(
-                                          'pr_${student.id}_${student.practicalMarks ?? student.obtainedMarks}',
+                                          'pr_${student.id}_${student.isAbsent}',
                                         ),
                                         initialValue: student.isAbsent
                                             ? ''
@@ -746,7 +746,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
                                       ),
                                       child: TextFormField(
                                         key: ValueKey(
-                                          'marks_${student.id}_${student.obtainedMarks}',
+                                          'marks_${student.id}_${student.isAbsent}',
                                         ),
                                         initialValue: student.isAbsent
                                             ? ''

@@ -1483,7 +1483,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen>
                                 const Duration(days: 365),
                               ),
                             );
-                            if (picked != null) {
+                            if (picked != null && ctx.mounted) {
                               setSheetState(() => startDate = picked);
                             }
                           },
@@ -1514,7 +1514,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen>
                                 const Duration(days: 365),
                               ),
                             );
-                            if (picked != null) {
+                            if (picked != null && ctx.mounted) {
                               setSheetState(() => finishDate = picked);
                             }
                           },

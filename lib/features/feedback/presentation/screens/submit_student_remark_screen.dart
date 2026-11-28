@@ -369,15 +369,15 @@ class _SubmitStudentRemarkScreenState extends State<SubmitStudentRemarkScreen> {
       return true;
     }).toList();
 
-    if (_selectedStudentId != null &&
-        !filteredStudents.any(
-          (s) => s['user_id']?.toString() == _selectedStudentId,
-        )) {
-      _selectedStudentId = null;
-    }
+    final effectiveStudentId = (_selectedStudentId != null &&
+            filteredStudents.any(
+              (s) => s['user_id']?.toString() == _selectedStudentId,
+            ))
+        ? _selectedStudentId
+        : null;
 
     final selectedStudent = filteredStudents.cast<dynamic>().firstWhere(
-      (s) => s['user_id']?.toString() == _selectedStudentId,
+      (s) => s['user_id']?.toString() == effectiveStudentId,
       orElse: () => null,
     );
 

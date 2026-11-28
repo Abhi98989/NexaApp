@@ -80,6 +80,7 @@ class _ClassChapterListScreenState extends State<ClassChapterListScreen>
   void dispose() {
     _tabController.dispose();
     _provider.removeListener(_onProviderUpdate);
+    _provider.dispose();
     super.dispose();
   }
 

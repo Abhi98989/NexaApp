@@ -146,7 +146,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
       source: ImageSource.gallery,
       imageQuality: 85,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _pickedImage = File(picked.path);
         _existingImageUrl = null;
@@ -159,7 +159,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
       type: FileType.custom,
       allowedExtensions: ['pdf', 'docx', 'doc', 'xlsx', 'txt'],
     );
-    if (result != null && result.files.isNotEmpty) {
+    if (result != null && result.files.isNotEmpty && mounted) {
       setState(() {
         _pickedDocument = result.files.first;
         _existingAttachmentUrl = null;
@@ -182,8 +182,9 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
     try {
       // 1. Upload Image if newly picked
       if (_pickedImage != null) {
-        setState(() => _uploadStatus = 'Uploading image...');
+        if (mounted) setState(() => _uploadStatus = 'Uploading image...');
         final url = await provider.uploadNoticeFile(_pickedImage!.path);
+        if (!mounted) return;
         if (url != null && url.isNotEmpty) {
           uploadedImageUrl = url;
         }
@@ -191,13 +192,15 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
 
       // 2. Upload Document if newly picked
       if (_pickedDocument != null && _pickedDocument!.path != null) {
-        setState(() => _uploadStatus = 'Uploading document...');
+        if (mounted) setState(() => _uploadStatus = 'Uploading document...');
         final url = await provider.uploadNoticeFile(_pickedDocument!.path!);
+        if (!mounted) return;
         if (url != null && url.isNotEmpty) {
           uploadedAttachmentUrl = url;
         }
       }
 
+      if (!mounted) return;
       setState(
         () => _uploadStatus = widget.editNotice != null
             ? 'Updating notice...'
@@ -297,13 +300,13 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 1. Notice Information Card
-                      _buildSectionCard(
+                      buildSectionCard(
                         title: 'Notice Information',
                         icon: Icons.edit_note_rounded,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildFieldLabel('Title *'),
+                            buildFieldLabel('Title *'),
                             TextFormField(
                               controller: _titleController,
                               validator: (v) => (v == null || v.trim().isEmpty)
@@ -314,14 +317,14 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.deepForest,
                               ),
-                              decoration: _inputDecoration(
+                              decoration: inputDecoration(
                                 hint: 'e.g. Annual Sports Meet & Schedule',
                               ),
                             ),
                             const SizedBox(height: 12),
 
                             // Category Selector Chips
-                            _buildFieldLabel('Category *'),
+                            buildFieldLabel('Category *'),
                             SizedBox(
                               height: 32,
                               child: ListView.separated(
@@ -384,14 +387,14 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                             const SizedBox(height: 12),
 
                             // Short Summary (Optional)
-                            _buildFieldLabel('Summary / Subtitle (Optional)'),
+                            buildFieldLabel('Summary / Subtitle (Optional)'),
                             TextFormField(
                               controller: _subheadingController,
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 color: Color(0xFF334155),
                               ),
-                              decoration: _inputDecoration(
+                              decoration: inputDecoration(
                                 hint:
                                     'Brief preview line shown on notification banners',
                               ),
@@ -402,13 +405,13 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                       const SizedBox(height: 10),
 
                       // 2. Audience & Scope Card
-                      _buildSectionCard(
+                      buildSectionCard(
                         title: 'Audience & Scope',
                         icon: Icons.groups_rounded,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildFieldLabel('Who should receive this?'),
+                            buildFieldLabel('Who should receive this?'),
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
@@ -467,7 +470,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                             // Class Picker if "Specific Class" is chosen
                             if (_audienceType == 'CLASS') ...[
                               const SizedBox(height: 10),
-                              _buildFieldLabel('Target Class / Grade'),
+                              buildFieldLabel('Target Class / Grade'),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -548,13 +551,13 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                       const SizedBox(height: 10),
 
                       // 3. Announcement Body Card
-                      _buildSectionCard(
+                      buildSectionCard(
                         title: 'Announcement Details',
                         icon: Icons.article_rounded,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildFieldLabel('Full Content *'),
+                            buildFieldLabel('Full Content *'),
                             TextFormField(
                               controller: _bodyController,
                               minLines: 5,
@@ -567,7 +570,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                                 height: 1.45,
                                 color: Color(0xFF1E293B),
                               ),
-                              decoration: _inputDecoration(
+                              decoration: inputDecoration(
                                 hint:
                                     'Write detailed instructions, event agenda, academic schedule, or instructions...',
                               ),
@@ -578,7 +581,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                       const SizedBox(height: 10),
 
                       // 4. Attachments (Images & Files)
-                      _buildSectionCard(
+                      buildSectionCard(
                         title: 'Attachments',
                         icon: Icons.attach_file_rounded,
                         child: Column(
@@ -768,7 +771,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                       const SizedBox(height: 10),
 
                       // 5. Engagement & Broadcast Settings
-                      _buildSectionCard(
+                      buildSectionCard(
                         title: 'Engagement & Broadcast',
                         icon: Icons.tune_rounded,
                         child: Column(
@@ -909,7 +912,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
     );
   }
 
-  Widget _buildSectionCard({
+  Widget buildSectionCard({
     required String title,
     required IconData icon,
     required Widget child,
@@ -945,7 +948,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
     );
   }
 
-  Widget _buildFieldLabel(String label) {
+  Widget buildFieldLabel(String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 5.0),
       child: Text(
@@ -959,7 +962,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
     );
   }
 
-  InputDecoration _inputDecoration({required String hint}) {
+  InputDecoration inputDecoration({required String hint}) {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),

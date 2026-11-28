@@ -23,7 +23,7 @@ class PayrollProvider with ChangeNotifier {
       _currentSalary = await _repository.fetchCurrentMonthSalary(userId);
       _payslips = await _repository.fetchPayslips(userId);
     } catch (e) {
-      debugPrint("Error loading payroll data: \$e");
+      debugPrint("Error loading payroll data: $e");
     } finally {
       _isLoading = false;
       notifyListeners();

@@ -772,6 +772,7 @@ class StudentExamPdfService {
       final fileName = '${docNum}_AdmitCard.pdf';
 
       if (context.mounted) {
+        _hideDialog(context);
         await _saveAndDownloadPdf(
           context: context,
           pdfBytes: pdfBytes,
@@ -782,11 +783,8 @@ class StudentExamPdfService {
     } catch (e) {
       debugPrint('❌ Error generating admit card: $e');
       if (context.mounted) {
-        AppSnackbar.showError(context, 'Could not generate Admit Card: $e');
-      }
-    } finally {
-      if (context.mounted) {
         _hideDialog(context);
+        AppSnackbar.showError(context, 'Could not generate Admit Card: $e');
       }
     }
   }

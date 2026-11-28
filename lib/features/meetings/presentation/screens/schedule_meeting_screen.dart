@@ -80,14 +80,13 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
         );
       },
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         if (isStart) {
           _startTime = picked;
-          _endTime = TimeOfDay(
-            hour: (picked.hour + 1) % 24,
-            minute: picked.minute,
-          );
+          _endTime = picked.hour >= 23
+              ? const TimeOfDay(hour: 23, minute: 59)
+              : TimeOfDay(hour: picked.hour + 1, minute: picked.minute);
         } else {
           _endTime = picked;
         }
@@ -137,12 +136,13 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
     final provider = Provider.of<MeetingProvider>(context, listen: false);
     final success = await provider.scheduleNewMeeting(newMeeting);
 
+    if (!mounted) return;
     setState(() => _isSubmitting = false);
 
-    if (success && mounted) {
+    if (success) {
       AppSnackbar.showSuccess(context, 'Meeting scheduled successfully!');
       Navigator.pop(context, true);
-    } else if (mounted) {
+    } else {
       AppSnackbar.showError(
         context,
         'Failed to schedule meeting. Please try again.',
@@ -191,11 +191,11 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Section 1: Overview
-              _buildSectionCard(
+              buildSectionCard(
                 title: 'Session Details',
                 icon: Icons.edit_calendar_rounded,
                 children: [
-                  _buildFieldLabel('Session Title *'),
+                  buildFieldLabel('Session Title *'),
                   TextFormField(
                     controller: _titleController,
                     style: const TextStyle(
@@ -203,7 +203,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                       fontWeight: FontWeight.w600,
                       color: AppColors.deepForest,
                     ),
-                    decoration: _inputDecoration(
+                    decoration: inputDecoration(
                       'e.g. Grade 10 Parent-Teacher Conference',
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
@@ -211,7 +211,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                         : null,
                   ),
                   const SizedBox(height: 12),
-                  _buildFieldLabel('Session Type'),
+                  buildFieldLabel('Session Type'),
                   DropdownButtonFormField<String>(
                     initialValue: _meetingType,
                     style: const TextStyle(
@@ -219,7 +219,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                       fontWeight: FontWeight.w600,
                       color: AppColors.deepForest,
                     ),
-                    decoration: _inputDecoration(''),
+                    decoration: inputDecoration(''),
                     items: const [
                       DropdownMenuItem(
                         value: 'PTM',
@@ -243,7 +243,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  _buildFieldLabel('Target Audience'),
+                  buildFieldLabel('Target Audience'),
                   DropdownButtonFormField<String>(
                     initialValue: _targetRole,
                     style: const TextStyle(
@@ -251,7 +251,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                       fontWeight: FontWeight.w600,
                       color: AppColors.deepForest,
                     ),
-                    decoration: _inputDecoration(''),
+                    decoration: inputDecoration(''),
                     items: const [
                       DropdownMenuItem(
                         value: 'PARENTS',
@@ -280,15 +280,15 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
               const SizedBox(height: 14),
 
               // Section 2: Format & Location
-              _buildSectionCard(
+              buildSectionCard(
                 title: 'Format & Location',
                 icon: Icons.hub_rounded,
                 children: [
-                  _buildFieldLabel('Delivery Mode'),
+                  buildFieldLabel('Delivery Mode'),
                   Row(
                     children: [
                       Expanded(
-                        child: _buildModeSelector(
+                        child: buildModeSelector(
                           'ONLINE',
                           'Online Call',
                           'Google Meet / Zoom',
@@ -298,7 +298,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _buildModeSelector(
+                        child: buildModeSelector(
                           'IN_PERSON',
                           'In-Person',
                           'School Campus',
@@ -309,7 +309,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _buildFieldLabel(
+                  buildFieldLabel(
                     _meetingMode == 'ONLINE'
                         ? 'Video Meeting URL'
                         : 'Campus Room / Location',
@@ -320,7 +320,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                       fontSize: 12,
                       color: AppColors.deepForest,
                     ),
-                    decoration: _inputDecoration(
+                    decoration: inputDecoration(
                       _meetingMode == 'ONLINE'
                           ? 'https://meet.google.com/abc-defg-hij'
                           : 'e.g. Auditorium / Conference Room 102',
@@ -332,11 +332,11 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
               const SizedBox(height: 14),
 
               // Section 3: Timing
-              _buildSectionCard(
+              buildSectionCard(
                 title: 'Schedule & Time',
                 icon: Icons.schedule_rounded,
                 children: [
-                  _buildFieldLabel('Date *'),
+                  buildFieldLabel('Date *'),
                   GestureDetector(
                     onTap: _selectDate,
                     child: Container(
@@ -376,7 +376,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _buildFieldLabel('Time Interval *'),
+                  buildFieldLabel('Time Interval *'),
                   Row(
                     children: [
                       Expanded(
@@ -480,11 +480,11 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
               const SizedBox(height: 14),
 
               // Section 4: Agenda / Notes
-              _buildSectionCard(
+              buildSectionCard(
                 title: 'Agenda & Outline',
                 icon: Icons.notes_rounded,
                 children: [
-                  _buildFieldLabel('Session Agenda / Notes (Optional)'),
+                  buildFieldLabel('Session Agenda / Notes (Optional)'),
                   TextFormField(
                     controller: _descController,
                     maxLines: 3,
@@ -492,7 +492,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
                       fontSize: 12,
                       color: AppColors.deepForest,
                     ),
-                    decoration: _inputDecoration(
+                    decoration: inputDecoration(
                       'Outline topics to discuss, documents to bring, or meeting guidelines...',
                     ),
                   ),
@@ -541,7 +541,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
     );
   }
 
-  Widget _buildSectionCard({
+  Widget buildSectionCard({
     required String title,
     required IconData icon,
     required List<Widget> children,
@@ -580,7 +580,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
     );
   }
 
-  Widget _buildFieldLabel(String label) {
+  Widget buildFieldLabel(String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Text(
@@ -594,7 +594,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
     );
   }
 
-  Widget _buildModeSelector(
+  Widget buildModeSelector(
     String mode,
     String title,
     String sub,
@@ -655,7 +655,7 @@ class _ScheduleMeetingScreenState extends State<ScheduleMeetingScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String hint) {
+  InputDecoration inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),

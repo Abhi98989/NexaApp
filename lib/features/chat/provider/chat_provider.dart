@@ -27,8 +27,9 @@ class ChatProvider with ChangeNotifier {
   bool _isLoadingContacts = false;
   bool get isLoadingContacts => _isLoadingContacts;
 
-  final bool _isSendingMessage = false;
+  bool _isSendingMessage = false;
   bool get isSendingMessage => _isSendingMessage;
+  bool _isPollingMessages = false;
 
   int _totalUnreadCount = 0;
   int get totalUnreadCount => _totalUnreadCount;
@@ -68,6 +69,9 @@ class ChatProvider with ChangeNotifier {
     String conversationId, {
     bool silent = false,
   }) async {
+    if (silent && _isPollingMessages) return;
+    if (silent) _isPollingMessages = true;
+
     // Only show loading spinner on initial load when list is empty
     if (!silent && _currentRoomMessages.isEmpty) {
       _isLoadingMessages = true;
@@ -129,6 +133,7 @@ class ChatProvider with ChangeNotifier {
     } catch (e) {
       debugPrint("Error loading messages: $e");
     } finally {
+      if (silent) _isPollingMessages = false;
       _hasFetchedMessages = true;
       if (!silent && _isLoadingMessages) {
         _isLoadingMessages = false;
@@ -156,6 +161,7 @@ class ChatProvider with ChangeNotifier {
       isRead: false,
     );
 
+    _isSendingMessage = true;
     _currentRoomMessages.add(tempMsg);
 
     // Update last message in room list immediately
@@ -198,13 +204,17 @@ class ChatProvider with ChangeNotifier {
             _currentRoomMessages[serverIdx] = sent;
           }
         }
-        notifyListeners();
         return true;
       }
+      _currentRoomMessages.removeWhere((m) => m.id == tempId);
       return false;
     } catch (e) {
       debugPrint("Error sending message: $e");
+      _currentRoomMessages.removeWhere((m) => m.id == tempId);
       return false;
+    } finally {
+      _isSendingMessage = false;
+      notifyListeners();
     }
   }
 

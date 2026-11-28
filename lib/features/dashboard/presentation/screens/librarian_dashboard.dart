@@ -615,9 +615,10 @@ class _LibrarianDashboardState extends State<LibrarianDashboard>
 
   Widget _buildLiveLoanCard(LibraryTransactionModel tx) {
     final isOverdue = tx.isOverdue;
-    final dueDateStr = DateFormat(
-      'MMM dd, yyyy',
-    ).format(DateTime.parse(tx.dueDate));
+    final parsedDue = DateTime.tryParse(tx.dueDate);
+    final dueDateStr = parsedDue != null
+        ? DateFormat('MMM dd, yyyy').format(parsedDue)
+        : tx.dueDate;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),

@@ -11,7 +11,6 @@ import 'package:http/http.dart' as http;
 import '../../app.dart';
 import '../../features/chat/presentation/screens/chat_detail_screen.dart';
 import '../../features/chat/presentation/screens/chat_list_screen.dart';
-import '../../features/notification/presentation/screens/notifications_screen.dart';
 import '../../features/notification/provider/notification_provider.dart';
 import '../../features/auth/provider/auth_provider.dart';
 import '../../shared/enums/user_role.dart';
@@ -159,7 +158,9 @@ class FCMService {
 
       // 1. Foreground message handler (shows instant heads-up banner with sound, poster & updates state)
       await _onMessageSub?.cancel();
-      _onMessageSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+      _onMessageSub = FirebaseMessaging.onMessage.listen((
+        RemoteMessage message,
+      ) async {
         final title =
             message.notification?.title ??
             message.data['title'] ??
@@ -292,7 +293,9 @@ class FCMService {
 
       // 2. Background tap-to-open handler
       await _onMessageOpenedSub?.cancel();
-      _onMessageOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      _onMessageOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((
+        RemoteMessage message,
+      ) {
         debugPrint(
           "🚀 [FCMService] Notification opened from background: ${message.data}",
         );
@@ -331,7 +334,9 @@ class FCMService {
       await _onTokenRefreshSub?.cancel();
       _onTokenRefreshSub = messaging.onTokenRefresh.listen((newToken) {
         if (kDebugMode) {
-          debugPrint("🔄 [FCMService] FCM Token refreshed: ${_redactToken(newToken)}");
+          debugPrint(
+            "🔄 [FCMService] FCM Token refreshed: ${_redactToken(newToken)}",
+          );
         }
         registerTokenWithBackend(newToken);
       });
@@ -400,6 +405,10 @@ class FCMService {
     if (navContext != null) {
       try {
         final auth = Provider.of<AuthProvider>(navContext, listen: false);
+        if (!auth.isAuthenticated) {
+          nav.pushNamedAndRemoveUntil(AppRouter.login, (_) => false);
+          return;
+        }
         userRole = auth.userRole;
         isStaff =
             userRole == UserRole.teacher ||
@@ -407,7 +416,10 @@ class FCMService {
             userRole == UserRole.superAdmin;
         isTeacher = userRole == UserRole.teacher;
         currentUserId = auth.currentUser?.id ?? '';
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[FCMService] Auth lookup failed: $e');
+        return;
+      }
     }
 
     debugPrint(
@@ -554,7 +566,7 @@ class FCMService {
     }
 
     // Default: Open Notifications screen
-    nav.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    nav.pushNamed(AppRouter.notifications);
   }
 
   /// Subscribe to native Firebase topic with topic sanitization and retry logic

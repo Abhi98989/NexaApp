@@ -1111,7 +1111,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                                 ),
                               ),
                               Text(
-                                'Student Submissions â€¢ ${item.targetClassDisplay}',
+                                'Student Submissions • ${item.targetClassDisplay}',
                                 style: const TextStyle(
                                   color: AppColors.textMuted,
                                   fontSize: 11.5,
