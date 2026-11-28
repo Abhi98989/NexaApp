@@ -73,33 +73,77 @@ class InstitutionProfileModel {
   /// Factory constructor to parse JSON from `GET /api/schools/[id]`.
   factory InstitutionProfileModel.fromJson(Map<String, dynamic> json) {
     return InstitutionProfileModel(
-      id: (json['id'] ?? json['institutionId'] ?? json['institution_id'] ?? '').toString(),
-      institutionCode: (json['institution_code'] ?? json['institutionCode'] ?? json['code'])?.toString(),
-      name: (json['name'] ?? json['institutionName'] ?? json['schoolName'] ?? 'School Name').toString(),
-      institutionType: (json['institution_type'] ?? json['institutionType'] ?? json['type'])?.toString(),
-      ownerName: (json['owner_name'] ?? json['ownerName'] ?? json['principal'])?.toString(),
-      officialEmail: (json['official_email'] ?? json['officialEmail'] ?? json['email'])?.toString(),
-      officialPhone: (json['official_phone'] ?? json['officialPhone'] ?? json['phone'])?.toString(),
-      address: (json['address'] ?? json['streetAddress'] ?? json['street_address'])?.toString(),
+      id: (json['id'] ?? json['institutionId'] ?? json['institution_id'] ?? '')
+          .toString(),
+      institutionCode:
+          (json['institution_code'] ?? json['institutionCode'] ?? json['code'])
+              ?.toString(),
+      name:
+          (json['name'] ??
+                  json['institutionName'] ??
+                  json['schoolName'] ??
+                  'School Name')
+              .toString(),
+      institutionType:
+          (json['institution_type'] ?? json['institutionType'] ?? json['type'])
+              ?.toString(),
+      ownerName: (json['owner_name'] ?? json['ownerName'] ?? json['principal'])
+          ?.toString(),
+      officialEmail:
+          (json['official_email'] ?? json['officialEmail'] ?? json['email'])
+              ?.toString(),
+      officialPhone:
+          (json['official_phone'] ?? json['officialPhone'] ?? json['phone'])
+              ?.toString(),
+      address:
+          (json['address'] ?? json['streetAddress'] ?? json['street_address'])
+              ?.toString(),
       region: (json['region'] ?? json['province'] ?? json['state'])?.toString(),
       district: json['district']?.toString(),
-      city: (json['city'] ?? json['municipality'] ?? json['city_municipality'])?.toString(),
+      city: (json['city'] ?? json['municipality'] ?? json['city_municipality'])
+          ?.toString(),
       ward: (json['ward'] ?? json['ward_no'] ?? json['wardNo'])?.toString(),
-      registrationNumber: (json['registration_number'] ?? json['registrationNumber'] ?? json['regNumber'])?.toString(),
-      panVatNumber: (json['pan_vat_number'] ?? json['panVatNumber'] ?? json['panNumber'])?.toString(),
+      registrationNumber:
+          (json['registration_number'] ??
+                  json['registrationNumber'] ??
+                  json['regNumber'])
+              ?.toString(),
+      panVatNumber:
+          (json['pan_vat_number'] ?? json['panVatNumber'] ?? json['panNumber'])
+              ?.toString(),
       iemisCode: (json['iemis_code'] ?? json['iemisCode'])?.toString(),
-      establishedYear: (json['established_year'] ?? json['establishedYear'] ?? json['estYear'])?.toString(),
-      logoUrl: resolveNetworkUrl(json['logo_url'] ?? json['logoUrl'] ?? json['logo']),
+      establishedYear:
+          (json['established_year'] ??
+                  json['establishedYear'] ??
+                  json['estYear'])
+              ?.toString(),
+      logoUrl: resolveNetworkUrl(
+        json['logo_url'] ?? json['logoUrl'] ?? json['logo'],
+      ),
       plan: json['plan']?.toString(),
-      studentLimit: json['student_limit'] is int ? json['student_limit'] as int : int.tryParse(json['student_limit']?.toString() ?? ''),
-      staffLimit: json['staff_limit'] is int ? json['staff_limit'] as int : int.tryParse(json['staff_limit']?.toString() ?? ''),
-      subscriptionStatus: (json['subscription_status'] ?? json['subscriptionStatus'] ?? 'ACTIVE').toString(),
-      verificationStatus: (json['verification_status'] ?? json['verificationStatus'] ?? 'VERIFIED').toString(),
+      studentLimit: json['student_limit'] is int
+          ? json['student_limit'] as int
+          : int.tryParse(json['student_limit']?.toString() ?? ''),
+      staffLimit: json['staff_limit'] is int
+          ? json['staff_limit'] as int
+          : int.tryParse(json['staff_limit']?.toString() ?? ''),
+      subscriptionStatus:
+          (json['subscription_status'] ??
+                  json['subscriptionStatus'] ??
+                  'ACTIVE')
+              .toString(),
+      verificationStatus:
+          (json['verification_status'] ??
+                  json['verificationStatus'] ??
+                  'VERIFIED')
+              .toString(),
       enabledFeatures: json['enabled_features'] is List
           ? (json['enabled_features'] as List).map((e) => e.toString()).toList()
           : (json['enabledFeatures'] is List
-              ? (json['enabledFeatures'] as List).map((e) => e.toString()).toList()
-              : const []),
+                ? (json['enabledFeatures'] as List)
+                      .map((e) => e.toString())
+                      .toList()
+                : const []),
     );
   }
 

@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/ui_helpers.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -1079,30 +1081,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildSettingsSection() {
     final settingsList = [
       _SettingItem(
-        icon: Icons.settings_outlined,
-        title: 'Account Settings',
-        subtitle: 'Manage your account preferences',
-      ),
-      _SettingItem(
         icon: Icons.notifications_none_rounded,
         title: 'Notification Preferences',
-        subtitle: 'Choose how you want to be notified',
-      ),
-      _SettingItem(
-        icon: Icons.lock_outline_rounded,
-        title: 'Security & Password',
-        subtitle: 'Change your password and security settings',
+        subtitle: 'Manage push notification permissions & alerts',
+        onTap: _showNotificationPreferencesSheet,
       ),
       _SettingItem(
         icon: Icons.help_outline_rounded,
         title: 'Help & Support',
-        subtitle: 'Get help and view support resources',
+        subtitle: 'Contact school administration for account & support',
+        onTap: _showHelpSupportSheet,
       ),
       _SettingItem(
         icon: Icons.logout_rounded,
         title: 'Sign Out',
         subtitle: 'Sign out from your account',
         isDestructive: true,
+        onTap: _handleLogout,
       ),
     ];
     return Material(
@@ -1144,13 +1139,198 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: item.isDestructive ? Colors.red : AppColors.textMuted,
               size: 20,
             ),
-            onTap: () {
-              if (item.isDestructive) {
-                _handleLogout();
-              }
-            },
+            onTap: item.onTap,
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _showNotificationPreferencesSheet() async {
+    final status = await Permission.notification.status;
+    if (!mounted) return;
+    final isGranted = status.isGranted;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Notification Preferences',
+                style: TextStyle(
+                  color: AppColors.deepForest,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                isGranted
+                    ? 'Push notifications are enabled on this device.'
+                    : 'Push notifications are currently disabled on this device.',
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  isGranted
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  color: AppColors.deepForest,
+                ),
+                title: const Text(
+                  'System Notification Settings',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Manage alert channels and permissions in device settings',
+                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                ),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  await openAppSettings();
+                },
+              ),
+              const Divider(color: AppColors.border, height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.inbox_outlined,
+                  color: AppColors.deepForest,
+                ),
+                title: const Text(
+                  'View All Notifications',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Open your recent alerts and announcements',
+                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.pushNamed(context, AppRouter.notifications);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showHelpSupportSheet() {
+    final profile = _provider.profile;
+    final email =
+        profile?.institution?.officialEmail ?? profile?.schoolOfficialEmail;
+    final phone =
+        profile?.institution?.officialPhone ?? profile?.schoolOfficialPhone;
+    final schoolName =
+        profile?.institution?.name ??
+        profile?.institutionName ??
+        AppStrings.appName;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Help & Support',
+                style: TextStyle(
+                  color: AppColors.deepForest,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Account & password updates are managed by $schoolName administration. Reach out below if you need assistance.',
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              if (phone != null && phone.trim().isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.phone_outlined,
+                    color: AppColors.deepForest,
+                  ),
+                  title: const Text(
+                    'Call School Office',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    phone,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _launchUrl('tel:$phone');
+                  },
+                ),
+              if (email != null && email.trim().isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.email_outlined,
+                    color: AppColors.deepForest,
+                  ),
+                  title: const Text(
+                    'Email Support',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    email,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _launchUrl('mailto:$email');
+                  },
+                ),
+              if ((phone == null || phone.trim().isEmpty) &&
+                  (email == null || email.trim().isEmpty))
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'No school support contact is configured yet. Please reach out to your school administrator directly.',
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                ),
+              const Divider(color: AppColors.border, height: 20),
+              const Text(
+                '${AppStrings.appName} • v1.0.0',
+                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1525,11 +1705,13 @@ class _SettingItem {
   final String title;
   final String subtitle;
   final bool isDestructive;
+  final VoidCallback onTap;
 
   _SettingItem({
     required this.icon,
     required this.title,
     required this.subtitle,
     this.isDestructive = false,
+    required this.onTap,
   });
 }
