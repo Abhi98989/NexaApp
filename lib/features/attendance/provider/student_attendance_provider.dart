@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import '../model/student_attendance_model.dart';
 import '../repo/student_attendance_repo.dart';
 import '../repo/student_attendance_repo_impl.dart';
@@ -58,10 +59,11 @@ class StudentAttendanceProvider with ChangeNotifier {
       _isOffline = false;
       _errorMessage = null;
     } catch (e) {
-      if (_data != null) {
+      if (_data != null && NetworkException.isConnectivityError(e)) {
         _isOffline = true;
         _errorMessage = null; // Suppress disruptive error when we have cached data to show
       } else {
+        _isOffline = false;
         _errorMessage = e.toString().replaceAll('Exception: ', '');
       }
     } finally {

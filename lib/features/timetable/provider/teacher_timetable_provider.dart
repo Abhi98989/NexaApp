@@ -6,6 +6,18 @@ import '../repo/teacher_timetable_repo.dart';
 
 class TeacherTimetableProvider extends ChangeNotifier {
   final TeacherTimetableRepository _repo;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   TeacherTimetableProvider({TeacherTimetableRepository? repo})
     : _repo = repo ?? TeacherTimetableRepository() {

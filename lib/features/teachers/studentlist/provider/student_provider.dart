@@ -5,6 +5,18 @@ import '../repo/student_repo.dart';
 
 class StudentProvider extends ChangeNotifier {
   final StudentRepo _studentRepo;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
   List<TeacherStudentModel> _students = [];
   List<AssignedClassModel> _assignedClasses = [];
   List<AssignedSectionModel> _assignedSections = [];

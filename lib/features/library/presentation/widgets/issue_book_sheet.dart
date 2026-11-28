@@ -587,92 +587,96 @@ class _IssueBookSheetState extends State<IssueBookSheet> {
                 // Catalog Search Suggestions (only when searching or when basket is empty)
                 if (showBookList) ...[
                   const SizedBox(height: 6),
-                  Container(
+                  ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 140),
-                    decoration: BoxDecoration(
+                    child: Material(
                       color: AppColors.white,
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: filteredBooks.isEmpty
-                        ? const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: Text(
-                                'No matching books found',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: filteredBooks.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (context, idx) {
-                              final book = filteredBooks[idx];
-                              final isSelected = _selectedBooks.any(
-                                (b) => b.id == book.id,
-                              );
-                              final canAdd = book.availableCopies > 0;
-
-                              return ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 0,
-                                ),
-                                title: Text(
-                                  book.title,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: filteredBooks.isEmpty
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16.0),
+                                child: Text(
+                                  'No matching books found',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: isSelected
-                                        ? AppColors.textMuted
-                                        : AppColors.deepForest,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  '${book.author ?? 'Unknown'} · Avail: ${book.availableCopies}/${book.totalCopies} · ${book.barcode ?? book.accessionNumber ?? ''}',
-                                  style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     color: AppColors.textMuted,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                trailing: isSelected
-                                    ? const Icon(
-                                        Icons.check_circle_rounded,
-                                        size: 18,
-                                        color: AppColors.deepForest,
-                                      )
-                                    : (canAdd
-                                          ? const Icon(
-                                              Icons.add_circle_outline_rounded,
-                                              size: 18,
-                                              color: AppColors.deepForest,
-                                            )
-                                          : const Text(
-                                              'Issued',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.redAccent,
-                                              ),
-                                            )),
-                                onTap: isSelected
-                                    ? () => _removeBookFromSelection(book)
-                                    : (canAdd
-                                          ? () => _addBookToSelection(book)
-                                          : null),
-                              );
-                            },
-                          ),
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: filteredBooks.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, idx) {
+                                final book = filteredBooks[idx];
+                                final isSelected = _selectedBooks.any(
+                                  (b) => b.id == book.id,
+                                );
+                                final canAdd = book.availableCopies > 0;
+
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 0,
+                                  ),
+                                  title: Text(
+                                    book.title,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isSelected
+                                          ? AppColors.textMuted
+                                          : AppColors.deepForest,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    '${book.author ?? 'Unknown'} · Avail: ${book.availableCopies}/${book.totalCopies} · ${book.barcode ?? book.accessionNumber ?? ''}',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: isSelected
+                                      ? const Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 18,
+                                          color: AppColors.deepForest,
+                                        )
+                                      : (canAdd
+                                            ? const Icon(
+                                                Icons
+                                                    .add_circle_outline_rounded,
+                                                size: 18,
+                                                color: AppColors.deepForest,
+                                              )
+                                            : const Text(
+                                                'Issued',
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.redAccent,
+                                                ),
+                                              )),
+                                  onTap: isSelected
+                                      ? () => _removeBookFromSelection(book)
+                                      : (canAdd
+                                            ? () => _addBookToSelection(book)
+                                            : null),
+                                );
+                              },
+                            ),
+                    ),
                   ),
                 ],
 
@@ -863,88 +867,91 @@ class _IssueBookSheetState extends State<IssueBookSheet> {
                   const SizedBox(height: 6),
 
                   // Member Results List
-                  Container(
+                  ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 140),
-                    decoration: BoxDecoration(
+                    child: Material(
                       color: AppColors.white,
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: provider.loadingMembers
-                        ? const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.deepForest,
-                              ),
-                            ),
-                          )
-                        : provider.members.isEmpty
-                        ? const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: Text(
-                                'No members found',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: provider.members.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (context, idx) {
-                              final member = provider.members[idx];
-                              return ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 0,
-                                ),
-                                leading: CircleAvatar(
-                                  radius: 14,
-                                  backgroundColor: AppColors.deepForest
-                                      .withValues(alpha: 0.1),
-                                  child: Icon(
-                                    member.isStaff
-                                        ? Icons.badge_outlined
-                                        : Icons.person_outline,
-                                    size: 15,
-                                    color: AppColors.deepForest,
-                                  ),
-                                ),
-                                title: Text(
-                                  member.fullName,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.deepForest,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  member.subtitle,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textMuted,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                trailing: const Icon(
-                                  Icons.add_circle_outline_rounded,
-                                  size: 18,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: provider.loadingMembers
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16.0),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                   color: AppColors.deepForest,
                                 ),
-                                onTap: () => _onMemberSelected(member),
-                              );
-                            },
-                          ),
+                              ),
+                            )
+                          : provider.members.isEmpty
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16.0),
+                                child: Text(
+                                  'No members found',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: provider.members.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, idx) {
+                                final member = provider.members[idx];
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 0,
+                                  ),
+                                  leading: CircleAvatar(
+                                    radius: 14,
+                                    backgroundColor: AppColors.deepForest
+                                        .withValues(alpha: 0.1),
+                                    child: Icon(
+                                      member.isStaff
+                                          ? Icons.badge_outlined
+                                          : Icons.person_outline,
+                                      size: 15,
+                                      color: AppColors.deepForest,
+                                    ),
+                                  ),
+                                  title: Text(
+                                    member.fullName,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.deepForest,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    member.subtitle,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    size: 18,
+                                    color: AppColors.deepForest,
+                                  ),
+                                  onTap: () => _onMemberSelected(member),
+                                );
+                              },
+                            ),
+                    ),
                   ),
                 ],
 

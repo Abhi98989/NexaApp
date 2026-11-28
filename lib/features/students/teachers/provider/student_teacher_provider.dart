@@ -5,7 +5,19 @@ import '../service/student_teacher_service.dart';
 
 class StudentTeacherProvider extends ChangeNotifier {
   final StudentTeacherService _service;
+  bool _disposed = false;
   List<TeacherDirectoryItem> _myTeachers = [];
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
   List<TeacherDirectoryItem> _otherStaff = [];
   int _activeTab = 0; // 0: My Teachers, 1: Other Staff
   String _searchQuery = '';

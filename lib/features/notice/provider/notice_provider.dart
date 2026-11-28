@@ -192,32 +192,11 @@ class NoticeProvider extends ChangeNotifier {
     }
 
     try {
-      if (isTeacher) {
-        try {
-          _notices = await _repo.getTeacherNotices();
-        } catch (_) {
-          _notices = await _repo.getAdminNotices();
-        }
-        if (_notices.isEmpty) {
-          try {
-            final adminNotices = await _repo.getAdminNotices();
-            if (adminNotices.isNotEmpty) _notices = adminNotices;
-          } catch (_) {}
-        }
-      } else {
-        try {
-          _notices = await _repo.getStudentNotices();
-        } catch (_) {
-          _notices = await _repo.getAdminNotices();
-        }
-        if (_notices.isEmpty) {
-          try {
-            final adminNotices = await _repo.getAdminNotices();
-            if (adminNotices.isNotEmpty) _notices = adminNotices;
-          } catch (_) {}
-        }
-      }
+      _notices = isTeacher
+          ? await _repo.getTeacherNotices()
+          : await _repo.getStudentNotices();
       _notices = _applySavedStatuses(_notices);
+      _error = null;
     } catch (e) {
       _error = e.toString();
       debugPrint('❌ NoticeProvider fetch error: $e');

@@ -94,6 +94,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
 
       return assignments;
     } catch (e) {
+      if (!NetworkException.isConnectivityError(e)) rethrow;
       debugPrint(
         "[AttendanceRepo] Failed to fetch online assignments ($e). Falling back to Drift SQLite cache.",
       );
@@ -409,6 +410,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
       }
       return data;
     } catch (e) {
+      if (!NetworkException.isConnectivityError(e)) rethrow;
       debugPrint(
         '⚠️ [AttendanceRepo] Failed to fetch teacher check-in online: $e. Falling back to local cache.',
       );

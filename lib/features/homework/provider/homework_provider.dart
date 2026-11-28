@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import '../model/homework_model.dart';
 import '../service/homework_service.dart';
 import '../service/teacher_homework_storage_service.dart';
@@ -200,15 +201,18 @@ class HomeworkProvider extends ChangeNotifier {
       return true;
     } catch (e) {
       debugPrint('⚠️ [HomeworkProvider] Network fetch failed: $e');
-      final cached = await _storage.getCachedTeacherData();
-      if (cached != null) {
-        _assignments = cached.assignments;
-        _options = cached.options;
-        _isOfflineMode = true;
-        _error = null;
-      } else {
-        _error = e.toString().replaceAll('Exception: ', '');
+      if (NetworkException.isConnectivityError(e)) {
+        final cached = await _storage.getCachedTeacherData();
+        if (cached != null) {
+          _assignments = cached.assignments;
+          _options = cached.options;
+          _isOfflineMode = true;
+          _error = null;
+          return false;
+        }
       }
+      _isOfflineMode = false;
+      _error = e.toString().replaceAll('Exception: ', '');
       return false;
     } finally {
       if (!silent || !hasData) {
@@ -233,16 +237,7 @@ class HomeworkProvider extends ChangeNotifier {
       _assignments.insert(0, created);
       _successMessage = 'Assignment created successfully!';
     } catch (e) {
-      final errLower = e.toString().toLowerCase();
-      final isNetworkErr =
-          errLower.contains('socketexception') ||
-          errLower.contains('connection') ||
-          errLower.contains('timeout') ||
-          errLower.contains('network') ||
-          errLower.contains('no internet') ||
-          errLower.contains('failed host lookup');
-
-      if (!isNetworkErr) {
+      if (!NetworkException.isConnectivityError(e)) {
         _error = e.toString().replaceAll('Exception: ', '');
         return false;
       }

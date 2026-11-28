@@ -87,6 +87,18 @@ class StudentAssignmentSyncService {
           }
         } catch (err) {
           final errorMsg = err.toString().replaceAll('Exception: ', '');
+          final lower = errorMsg.toLowerCase();
+          final isAuthError =
+              lower.contains('unauthorized') ||
+              lower.contains('401') ||
+              lower.contains('session expired');
+          if (isAuthError) {
+            await _storage.resetStaleSyncingItems();
+            debugPrint(
+              '🔐 [StudentAssignmentSync] Auth expired; pausing sync without marking failed.',
+            );
+            break;
+          }
           await _storage.markAsFailed(submission.assignmentId, errorMsg);
           debugPrint(
             '❌ [StudentAssignmentSync] Failed to sync submission for ${submission.assignmentId}: $errorMsg',

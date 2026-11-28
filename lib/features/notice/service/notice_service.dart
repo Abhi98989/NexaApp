@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import 'package:sikshya_nexa/core/network/t_http_helper.dart';
 import 'package:sikshya_nexa/core/storage/local_storage_service.dart';
 import '../model/notice_model.dart';
@@ -16,7 +17,7 @@ class NoticeService {
   bool? _canPublish;
   bool? get canPublish => _canPublish;
 
-  // 1. Fetch Student Notices
+  // 1. Fetch Role Notices
   Future<List<NoticeModel>> fetchRoleNotices({
     required String endpoint,
     required String cacheKey,
@@ -27,6 +28,13 @@ class NoticeService {
         _canPublish = defaultCanPublish;
       }
       final response = await _httpHelper.get(endpoint);
+      if (!response.isSuccess) {
+        throw NetworkException(
+          response.error ?? 'Failed to fetch notices',
+          statusCode: response.statusCode,
+        );
+      }
+
       List<dynamic>? rawList;
 
       if (response.data is Map) {
@@ -40,16 +48,20 @@ class NoticeService {
       }
 
       if (rawList != null) {
-        await LocalStorage().saveData(cacheKey, jsonEncode(rawList));
+        final encoded = jsonEncode(rawList);
+        await LocalStorage().saveData(cacheKey, encoded);
+        await LocalStorage().saveData('cached_notices', encoded);
         return rawList
             .map((e) => NoticeModel.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList();
       }
       return [];
     } catch (e) {
-      debugPrint('❌ Error fetching notices ($endpoint): $e. Checking cache.');
-      final cached = getCachedNotices(cacheKey);
-      if (cached.isNotEmpty) return cached;
+      debugPrint('❌ Error fetching notices ($endpoint): $e.');
+      if (NetworkException.isConnectivityError(e)) {
+        final cached = getCachedNotices(cacheKey);
+        if (cached.isNotEmpty) return cached;
+      }
       rethrow;
     }
   }

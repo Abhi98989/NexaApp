@@ -734,12 +734,13 @@ class _SubmitTeacherRatingScreenState extends State<SubmitTeacherRatingScreen> {
               const SizedBox(height: 14),
 
               // Anonymous Checkbox
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
+              Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
+                  side: BorderSide(color: AppColors.border),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: CheckboxListTile(
                   value: _isAnonymous,
                   activeColor: AppColors.deepForest,

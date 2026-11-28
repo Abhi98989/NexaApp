@@ -847,14 +847,15 @@ class _ClassChapterListScreenState extends State<ClassChapterListScreen>
 
     final dateInfo = _formatDateRange(chapter.startDate, chapter.endDate);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
+        side: BorderSide(
           color: isDone ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
         ),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(

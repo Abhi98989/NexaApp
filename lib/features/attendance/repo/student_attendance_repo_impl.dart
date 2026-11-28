@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import '../model/student_attendance_model.dart';
 import '../service/student_attendance_service.dart';
 import '../service/student_attendance_storage_service.dart';
@@ -24,6 +25,7 @@ class StudentAttendanceRepoImpl implements StudentAttendanceRepo {
       });
       return data;
     } catch (e) {
+      if (!NetworkException.isConnectivityError(e)) rethrow;
       debugPrint('⚠️ [StudentAttendanceRepo] Network fetch failed: $e. Attempting cache fallback.');
       final cached = await _storage.getCachedStudentAttendance();
       if (cached != null) {

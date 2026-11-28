@@ -92,8 +92,20 @@ class TeacherHomeworkSyncService {
             '✅ [TeacherHomeworkSync] Successfully synced offline homework: ${creation.tempId}',
           );
         } catch (err) {
-          // Mark as FAILED so it can be retried later (not stuck in SYNCING)
           final errorMsg = err.toString().replaceAll('Exception: ', '');
+          final lower = errorMsg.toLowerCase();
+          final isAuthError =
+              lower.contains('unauthorized') ||
+              lower.contains('401') ||
+              lower.contains('session expired');
+          if (isAuthError) {
+            await _storage.resetStaleSyncingItems();
+            debugPrint(
+              '🔐 [TeacherHomeworkSync] Auth expired; pausing sync without marking failed.',
+            );
+            break;
+          }
+          // Mark as FAILED so it can be retried later (not stuck in SYNCING)
           await _storage.markAsFailed(creation.tempId, errorMsg);
           debugPrint(
             '❌ [TeacherHomeworkSync] Failed to sync offline homework ${creation.tempId}: $errorMsg',

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import 'package:sikshya_nexa/core/network/t_http_helper.dart';
 import '../model/chat_room_model.dart';
 import '../model/chat_message_model.dart';
@@ -8,37 +9,43 @@ class ChatRepository {
   final THttpHelper _httpHelper = THttpHelper();
 
   Future<List<ChatRoomModel>> fetchChatRooms() async {
-    try {
-      final response = await _httpHelper.get(ApiEndpoints.chatConversations);
-      if (response.isSuccess && response.data != null) {
-        final resData = response.data;
-        final list = (resData is Map && resData['data'] is List)
-            ? resData['data'] as List
-            : (resData is List ? resData : []);
-        return list.map((item) => ChatRoomModel.fromJson(Map<String, dynamic>.from(item))).toList();
-      }
-      return [];
-    } catch (e) {
-      debugPrint("ChatRepository.fetchChatRooms error: $e");
-      return [];
+    final response = await _httpHelper.get(ApiEndpoints.chatConversations);
+    if (!response.isSuccess) {
+      throw NetworkException(
+        response.error ?? 'Failed to load conversations',
+        statusCode: response.statusCode,
+      );
     }
+    if (response.data != null) {
+      final resData = response.data;
+      final list = (resData is Map && resData['data'] is List)
+          ? resData['data'] as List
+          : (resData is List ? resData : []);
+      return list
+          .map((item) => ChatRoomModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    }
+    return [];
   }
 
   Future<List<ChatMessageModel>> fetchMessages(String conversationId) async {
-    try {
-      final response = await _httpHelper.get(ApiEndpoints.chatMessages(conversationId));
-      if (response.isSuccess && response.data != null) {
-        final resData = response.data;
-        final list = (resData is Map && resData['data'] is List)
-            ? resData['data'] as List
-            : (resData is List ? resData : []);
-        return list.map((item) => ChatMessageModel.fromJson(Map<String, dynamic>.from(item))).toList();
-      }
-      return [];
-    } catch (e) {
-      debugPrint("ChatRepository.fetchMessages error: $e");
-      return [];
+    final response = await _httpHelper.get(ApiEndpoints.chatMessages(conversationId));
+    if (!response.isSuccess) {
+      throw NetworkException(
+        response.error ?? 'Failed to load messages',
+        statusCode: response.statusCode,
+      );
     }
+    if (response.data != null) {
+      final resData = response.data;
+      final list = (resData is Map && resData['data'] is List)
+          ? resData['data'] as List
+          : (resData is List ? resData : []);
+      return list
+          .map((item) => ChatMessageModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    }
+    return [];
   }
 
   Future<ChatMessageModel?> sendMessage({

@@ -248,7 +248,7 @@ class THttpHelper {
       }
 
       final result = handleResponse(response, endpoint: endpoint);
-      return ApiResponse.success(result);
+      return ApiResponse.success(result, statusCode: response.statusCode);
     } on SocketException {
       return const ApiResponse.failure(
         'No internet connection. Please check your network.',
@@ -256,7 +256,7 @@ class THttpHelper {
     } on TimeoutException {
       return const ApiResponse.failure('Connection timeout. Please try again.');
     } on NetworkException catch (e) {
-      return ApiResponse.failure(e.message);
+      return ApiResponse.failure(e.message, statusCode: e.statusCode);
     } catch (e) {
       return ApiResponse.failure(e.toString().replaceAll('Exception: ', ''));
     }
@@ -314,7 +314,7 @@ class THttpHelper {
       }
 
       final result = handleResponse(response, endpoint: endpoint);
-      return ApiResponse.success(result);
+      return ApiResponse.success(result, statusCode: response.statusCode);
     } on SocketException {
       return const ApiResponse.failure(
         'No internet connection. Please check your network.',
@@ -322,7 +322,7 @@ class THttpHelper {
     } on TimeoutException {
       return const ApiResponse.failure('Connection timeout. Please try again.');
     } on NetworkException catch (e) {
-      return ApiResponse.failure(e.message);
+      return ApiResponse.failure(e.message, statusCode: e.statusCode);
     } catch (e) {
       return ApiResponse.failure(e.toString().replaceAll('Exception: ', ''));
     }
@@ -355,6 +355,7 @@ class THttpHelper {
         }
         return ApiResponse.failure(
           'Failed to download file (HTTP ${response.statusCode})',
+          statusCode: response.statusCode,
         );
       }
     } catch (e) {
