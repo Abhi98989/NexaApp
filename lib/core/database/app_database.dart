@@ -14,10 +14,14 @@ class CachedAssignments extends Table {
   TextColumn get subjectId => text().nullable()();
   TextColumn get subjectName => text().nullable()();
   TextColumn get subjectCode => text().nullable()();
-  BoolColumn get isClassTeacher => boolean().withDefault(const Constant(false))();
-  BoolColumn get canTakeDailyAttendance => boolean().withDefault(const Constant(false))();
-  BoolColumn get canTakeSubjectAttendance => boolean().withDefault(const Constant(false))();
-  BoolColumn get isCollegeClass => boolean().withDefault(const Constant(false))();
+  BoolColumn get isClassTeacher =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get canTakeDailyAttendance =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get canTakeSubjectAttendance =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get isCollegeClass =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -26,7 +30,8 @@ class CachedAssignments extends Table {
 
 /// 2. Cached Student Roster Table (Per Class / Section)
 class CachedStudents extends Table {
-  TextColumn get id => text()(); // `${classId}_${sectionId ?? 'none'}_${studentId}`
+  TextColumn get id =>
+      text()(); // `${classId}_${sectionId ?? 'none'}_${studentId}`
   TextColumn get studentId => text()();
   TextColumn get membershipId => text().nullable()();
   TextColumn get userId => text().nullable()();
@@ -50,8 +55,11 @@ class OfflineAttendanceQueue extends Table {
   TextColumn get subjectId => text().nullable()();
   TextColumn get date => text()(); // YYYY-MM-DD
   TextColumn get type => text()(); // 'DAILY' or 'SUBJECT'
-  TextColumn get recordsJson => text()(); // JSON string representation of List<AttendanceRecordModel>
-  TextColumn get syncStatus => text().withDefault(const Constant('PENDING'))(); // 'PENDING', 'SYNCING', 'SYNCED', 'FAILED'
+  TextColumn get recordsJson =>
+      text()(); // JSON string representation of List<AttendanceRecordModel>
+  TextColumn get syncStatus => text().withDefault(
+    const Constant('PENDING'),
+  )(); // 'PENDING', 'SYNCING', 'SYNCED', 'FAILED'
   TextColumn get lastError => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get syncedAt => dateTime().nullable()();
@@ -60,7 +68,9 @@ class OfflineAttendanceQueue extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [CachedAssignments, CachedStudents, OfflineAttendanceQueue])
+@DriftDatabase(
+  tables: [CachedAssignments, CachedStudents, OfflineAttendanceQueue],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
@@ -75,7 +85,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // --- Assignments Queries ---
-  Future<void> cacheAssignments(List<CachedAssignmentsCompanion> entries) async {
+  Future<void> cacheAssignments(
+    List<CachedAssignmentsCompanion> entries,
+  ) async {
     await batch((b) {
       b.insertAllOnConflictUpdate(cachedAssignments, entries);
     });
@@ -86,13 +98,39 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<List<CachedAssignment>> getCachedAssignments() {
-    return (select(cachedAssignments)..orderBy([(t) => OrderingTerm(expression: t.className)])).get();
+    return (select(
+      cachedAssignments,
+    )..orderBy([(t) => OrderingTerm(expression: t.className)])).get();
   }
 
   // --- Students Queries ---
   Future<void> cacheStudents(List<CachedStudentsCompanion> entries) async {
     await batch((b) {
       b.insertAllOnConflictUpdate(cachedStudents, entries);
+    });
+  }
+
+  Future<void> replaceStudentsForClass({
+    required String classId,
+    String? sectionId,
+    required List<CachedStudentsCompanion> entries,
+  }) async {
+    final normalizedSection = (sectionId != null && sectionId.isNotEmpty)
+        ? sectionId
+        : null;
+    await transaction(() async {
+      await (delete(cachedStudents)..where(
+            (t) => normalizedSection != null
+                ? (t.classId.equals(classId) &
+                      t.sectionId.equals(normalizedSection))
+                : (t.classId.equals(classId) & t.sectionId.isNull()),
+          ))
+          .go();
+      if (entries.isNotEmpty) {
+        await batch((b) {
+          b.insertAllOnConflictUpdate(cachedStudents, entries);
+        });
+      }
     });
   }
 
@@ -103,15 +141,21 @@ class AppDatabase extends _$AppDatabase {
   Future<List<CachedStudent>> getStudentsForClass({
     required String classId,
     String? sectionId,
+    bool includeAllSections = false,
   }) {
     final query = select(cachedStudents)
       ..where((t) {
         if (sectionId != null && sectionId.isNotEmpty) {
           return t.classId.equals(classId) & t.sectionId.equals(sectionId);
         }
-        return t.classId.equals(classId);
+        return includeAllSections
+            ? t.classId.equals(classId)
+            : (t.classId.equals(classId) & t.sectionId.isNull());
       })
-      ..orderBy([(t) => OrderingTerm(expression: t.rollNumber), (t) => OrderingTerm(expression: t.fullName)]);
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.rollNumber),
+        (t) => OrderingTerm(expression: t.fullName),
+      ]);
     return query.get();
   }
 
@@ -122,14 +166,20 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<OfflineAttendanceQueueData>> getPendingAttendanceSubmissions() {
     return (select(offlineAttendanceQueue)
-          ..where((t) => t.syncStatus.equals('PENDING') | t.syncStatus.equals('FAILED'))
+          ..where(
+            (t) =>
+                t.syncStatus.equals('PENDING') | t.syncStatus.equals('FAILED'),
+          )
           ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
         .get();
   }
 
   Stream<List<OfflineAttendanceQueueData>> watchPendingAttendanceSubmissions() {
     return (select(offlineAttendanceQueue)
-          ..where((t) => t.syncStatus.equals('PENDING') | t.syncStatus.equals('FAILED'))
+          ..where(
+            (t) =>
+                t.syncStatus.equals('PENDING') | t.syncStatus.equals('FAILED'),
+          )
           ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
         .watch();
   }
@@ -138,7 +188,10 @@ class AppDatabase extends _$AppDatabase {
     final countExp = offlineAttendanceQueue.id.count();
     final query = selectOnly(offlineAttendanceQueue)
       ..addColumns([countExp])
-      ..where(offlineAttendanceQueue.syncStatus.equals('PENDING') | offlineAttendanceQueue.syncStatus.equals('FAILED'));
+      ..where(
+        offlineAttendanceQueue.syncStatus.equals('PENDING') |
+            offlineAttendanceQueue.syncStatus.equals('FAILED'),
+      );
     final result = await query.map((row) => row.read(countExp)).getSingle();
     return result ?? 0;
   }
@@ -152,26 +205,33 @@ class AppDatabase extends _$AppDatabase {
       OfflineAttendanceQueueCompanion(
         syncStatus: Value(status),
         lastError: Value(error),
-        syncedAt: status == 'SYNCED' ? Value(DateTime.now()) : const Value(null),
+        syncedAt: status == 'SYNCED'
+            ? Value(DateTime.now())
+            : const Value(null),
       ),
     );
   }
 
   Future<void> resetStaleSyncingSubmissions() async {
     final cutoff = DateTime.now().subtract(const Duration(minutes: 5));
-    await (update(offlineAttendanceQueue)
-          ..where((t) => t.syncStatus.equals('SYNCING') & t.createdAt.isSmallerThanValue(cutoff)))
+    await (update(offlineAttendanceQueue)..where(
+          (t) =>
+              t.syncStatus.equals('SYNCING') &
+              t.createdAt.isSmallerThanValue(cutoff),
+        ))
         .write(
-      const OfflineAttendanceQueueCompanion(
-        syncStatus: Value('PENDING'),
-        lastError: Value('Reset from stale SYNCING state'),
-      ),
-    );
+          const OfflineAttendanceQueueCompanion(
+            syncStatus: Value('PENDING'),
+            lastError: Value('Reset from stale SYNCING state'),
+          ),
+        );
   }
 
   Future<void> deleteSyncedSubmissions() async {
-    await (delete(offlineAttendanceQueue)
-          ..where((t) => t.syncStatus.equals('SYNCED') | t.syncStatus.equals('REJECTED')))
+    await (delete(offlineAttendanceQueue)..where(
+          (t) =>
+              t.syncStatus.equals('SYNCED') | t.syncStatus.equals('REJECTED'),
+        ))
         .go();
   }
 
@@ -183,11 +243,13 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     await (delete(offlineAttendanceQueue)..where((t) {
           var expr = t.classId.equals(classId) & t.date.equals(date);
-          expr = expr &
+          expr =
+              expr &
               (sectionId == null
                   ? t.sectionId.isNull()
                   : t.sectionId.equals(sectionId));
-          expr = expr &
+          expr =
+              expr &
               (subjectId == null
                   ? t.subjectId.isNull()
                   : t.subjectId.equals(subjectId));
@@ -205,8 +267,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<List<OfflineAttendanceQueueData>> getAllQueueSubmissions() {
-    return (select(offlineAttendanceQueue)
-          ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)]))
+    return (select(offlineAttendanceQueue)..orderBy([
+          (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+        ]))
         .get();
   }
 }

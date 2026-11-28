@@ -88,14 +88,14 @@ class AttendanceRepoImpl implements AttendanceRepo {
         }
       } catch (cacheErr) {
         debugPrint(
-          "⚠️ [AttendanceRepo] Failed to update local assignments cache: $cacheErr",
+          "[AttendanceRepo] Failed to update local assignments cache: $cacheErr",
         );
       }
 
       return assignments;
     } catch (e) {
       debugPrint(
-        "⚠️ [AttendanceRepo] Failed to fetch online assignments ($e). Falling back to Drift SQLite cache.",
+        "[AttendanceRepo] Failed to fetch online assignments ($e). Falling back to Drift SQLite cache.",
       );
       try {
         final cached = await _db.getCachedAssignments();
@@ -132,7 +132,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
         }
       } catch (cacheReadErr) {
         debugPrint(
-          "⚠️ [AttendanceRepo] Failed to read cached assignments: $cacheReadErr",
+          "[AttendanceRepo] Failed to read cached assignments: $cacheReadErr",
         );
       }
       rethrow;
@@ -160,10 +160,13 @@ class AttendanceRepoImpl implements AttendanceRepo {
       final students = data['students'] as List<AttendanceRecordModel>? ?? [];
       if (students.isNotEmpty) {
         try {
+          final normalizedSection =
+              (sectionId != null && sectionId.isNotEmpty) ? sectionId : null;
           final seenIds = <String>{};
           final companions = <CachedStudentsCompanion>[];
           for (final s in students) {
-            final id = '${classId}_${sectionId ?? 'none'}_${s.studentId}';
+            final id =
+                '${classId}_${normalizedSection ?? 'none'}_${s.studentId}';
             if (seenIds.add(id)) {
               companions.add(
                 CachedStudentsCompanion(
@@ -172,7 +175,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
                   membershipId: const Value(null),
                   userId: Value(s.userId),
                   classId: Value(classId),
-                  sectionId: Value(sectionId),
+                  sectionId: Value(normalizedSection),
                   fullName: Value(s.fullName),
                   rollNumber: Value(s.rollNumber),
                   avatarUrl: Value(s.avatarUrl),
@@ -182,10 +185,14 @@ class AttendanceRepoImpl implements AttendanceRepo {
               );
             }
           }
-          await _db.cacheStudents(companions);
+          await _db.replaceStudentsForClass(
+            classId: classId,
+            sectionId: normalizedSection,
+            entries: companions,
+          );
         } catch (cacheErr) {
           debugPrint(
-            "⚠️ [AttendanceRepo] Failed to cache students to Drift SQLite: $cacheErr",
+            "[AttendanceRepo] Failed to cache students to Drift SQLite: $cacheErr",
           );
         }
       }
@@ -203,7 +210,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
             subjectId: subjectId,
           );
         } catch (e) {
-          debugPrint('⚠️ [AttendanceRepo] Failed to delete session queue: $e');
+          debugPrint('[AttendanceRepo] Failed to delete session queue: $e');
         }
       } else {
         // If there is an offline submission pending for this session, overlay it so pending marks are visible
@@ -251,7 +258,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
         rethrow;
       }
       debugPrint(
-        "⚠️ [AttendanceRepo] Failed to fetch online records ($e). Loading cached roster from Drift SQLite.",
+        "[AttendanceRepo] Failed to fetch online records ($e). Loading cached roster from Drift SQLite.",
       );
       var cachedStudents = await _db.getStudentsForClass(
         classId: classId,
@@ -261,6 +268,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
         cachedStudents = await _db.getStudentsForClass(
           classId: classId,
           sectionId: null,
+          includeAllSections: true,
         );
       }
       if (cachedStudents.isEmpty) rethrow;

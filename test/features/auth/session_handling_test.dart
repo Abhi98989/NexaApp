@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sikshya_nexa/core/database/app_database.dart';
 import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import 'package:sikshya_nexa/core/network/t_http_helper.dart';
+import 'package:sikshya_nexa/core/services/session_cleanup_service.dart';
+import 'package:sikshya_nexa/core/storage/local_storage_service.dart';
 import 'package:sikshya_nexa/core/storage/secure_storage_service.dart';
 import 'package:sikshya_nexa/features/attendance/model/attendance_record_model.dart';
 import 'package:sikshya_nexa/features/attendance/service/attendance_service.dart';
@@ -135,6 +137,100 @@ void main() {
         expect(remaining.length, 1);
         expect(remaining.first.syncStatus, 'FAILED');
         expect(remaining.first.lastError, contains('Unauthorized'));
+      },
+    );
+
+    test(
+      'SessionCleanupService.wipeAll(clearOfflineQueue: false) preserves offline homework queues and last_user_id',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(() async => db.close());
+
+        final local = LocalStorage();
+        final secure = SecureStorageService();
+        await secure.write('token', 'expired_tok');
+        await local.saveData('last_user_id', 'user-123');
+        await local.saveData(
+          'cached_teacher_offline_creations_queue',
+          '[{"tempId":"t1"}]',
+        );
+        await local.saveData(
+          'cached_student_offline_submissions_queue',
+          '[{"assignmentId":"a1"}]',
+        );
+        await local.saveData('some_unrelated_key', 'should_be_cleared');
+
+        await SessionCleanupService.wipeAll(clearOfflineQueue: false, db: db);
+
+        expect(secure.read('token'), isNull);
+        expect(local.getDataSync('some_unrelated_key'), isNull);
+        expect(local.getDataSync('last_user_id'), 'user-123');
+        expect(
+          local.getDataSync('cached_teacher_offline_creations_queue'),
+          '[{"tempId":"t1"}]',
+        );
+        expect(
+          local.getDataSync('cached_student_offline_submissions_queue'),
+          '[{"assignmentId":"a1"}]',
+        );
+      },
+    );
+
+    test(
+      'AppDatabase isolates sections and replaceStudentsForClass removes stale students',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(() async => db.close());
+
+        CachedStudentsCompanion makeStudent(
+          String id,
+          String studentId,
+          String name,
+          String? sectionId,
+        ) => CachedStudentsCompanion(
+          id: Value(id),
+          studentId: Value(studentId),
+          classId: const Value('cls_8'),
+          sectionId: Value(sectionId),
+          fullName: Value(name),
+          updatedAt: Value(DateTime.now()),
+        );
+
+        await db.replaceStudentsForClass(
+          classId: 'cls_8',
+          sectionId: 'sec_a',
+          entries: [
+            makeStudent('cls_8_sec_a_s1', 's1', 'Alice', 'sec_a'),
+            makeStudent('cls_8_sec_a_s2', 's2', 'Bob', 'sec_a'),
+          ],
+        );
+
+        // null sectionId must NOT bleed Section A students unless includeAllSections is true
+        final nullSecOnly = await db.getStudentsForClass(
+          classId: 'cls_8',
+          sectionId: null,
+        );
+        expect(nullSecOnly, isEmpty);
+
+        final allSecs = await db.getStudentsForClass(
+          classId: 'cls_8',
+          sectionId: null,
+          includeAllSections: true,
+        );
+        expect(allSecs.length, 2);
+
+        // Replacing Section A roster removes transferred student s2
+        await db.replaceStudentsForClass(
+          classId: 'cls_8',
+          sectionId: 'sec_a',
+          entries: [makeStudent('cls_8_sec_a_s1', 's1', 'Alice', 'sec_a')],
+        );
+
+        final secA = await db.getStudentsForClass(
+          classId: 'cls_8',
+          sectionId: 'sec_a',
+        );
+        expect(secA.map((e) => e.studentId).toList(), ['s1']);
       },
     );
   });

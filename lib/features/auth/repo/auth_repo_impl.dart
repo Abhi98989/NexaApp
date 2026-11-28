@@ -121,15 +121,23 @@ class AuthRepoImpl implements AuthRepo {
         user = UserModel.fromJson(innerData);
       }
 
-      // Clear offline attendance queue only when switching to a different account
+      // Clear all cached rosters & offline queues when switching accounts (or missing last_user_id)
       final previousUserId = _localStorage
           .getDataSync('last_user_id')
           ?.toString();
-      if (previousUserId != null &&
-          previousUserId.isNotEmpty &&
+      if (previousUserId == null ||
+          previousUserId.isEmpty ||
           previousUserId != user.id) {
         try {
-          await AppDatabase.instance.clearAllPendingAttendanceSubmissions();
+          await Future.wait([
+            AppDatabase.instance.clearAssignments(),
+            AppDatabase.instance.clearStudents(),
+            AppDatabase.instance.clearAllPendingAttendanceSubmissions(),
+            _localStorage.removeData('cached_teacher_offline_creations_queue'),
+            _localStorage.removeData(
+              'cached_student_offline_submissions_queue',
+            ),
+          ]);
         } catch (_) {}
       }
       await _localStorage.saveData('last_user_id', user.id);

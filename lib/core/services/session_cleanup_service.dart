@@ -14,14 +14,29 @@ class SessionCleanupService {
   static VoidCallback? onSessionExpired;
   static Completer<void>? _unauthLock;
 
-  static Future<void> wipeAll({bool clearOfflineQueue = true}) async {
+  static const List<String> _preservedQueueKeysOnExpiry = [
+    'last_user_id',
+    'cached_teacher_offline_creations_queue',
+    'cached_student_offline_submissions_queue',
+  ];
+
+  static Future<void> wipeAll({
+    bool clearOfflineQueue = true,
+    AppDatabase? db,
+  }) async {
     AppBootstrapperService.reset();
 
-    // Preserve last_user_id when expiry happens so offline queue is only cleared
-    // if a different user signs in afterwards.
-    final preservedUserId = !clearOfflineQueue
-        ? LocalStorage().getDataSync('last_user_id')?.toString()
-        : null;
+    // Preserve user ID and offline queues when expiry happens so unsynced work is not lost
+    final local = LocalStorage();
+    final preserved = <String, dynamic>{};
+    if (!clearOfflineQueue) {
+      for (final key in _preservedQueueKeysOnExpiry) {
+        final val = local.getDataSync(key) ?? await local.getData(key);
+        if (val != null) {
+          preserved[key] = val;
+        }
+      }
+    }
 
     // Read & clear saved FCM topics BEFORE LocalStorage.clearAll() wipes SharedPreferences,
     // while keeping the actual Firebase network unsubscriptions non-blocking.
@@ -31,21 +46,18 @@ class SessionCleanupService {
       debugPrint('[SessionCleanupService] FCM cleanup error: $e');
     }
 
-    await Future.wait([
-      SecureStorageService().clearAll(),
-      LocalStorage().clearAll(),
-    ]);
+    await Future.wait([SecureStorageService().clearAll(), local.clearAll()]);
 
-    if (preservedUserId != null && preservedUserId.isNotEmpty) {
-      await LocalStorage().saveData('last_user_id', preservedUserId);
+    for (final entry in preserved.entries) {
+      await local.saveData(entry.key, entry.value);
     }
 
     try {
-      final db = AppDatabase.instance;
+      final targetDb = db ?? AppDatabase.instance;
       await Future.wait([
-        db.clearAssignments(),
-        db.clearStudents(),
-        if (clearOfflineQueue) db.clearAllPendingAttendanceSubmissions(),
+        targetDb.clearAssignments(),
+        targetDb.clearStudents(),
+        if (clearOfflineQueue) targetDb.clearAllPendingAttendanceSubmissions(),
       ]);
     } catch (e) {
       debugPrint('[SessionCleanupService] DB cleanup error: $e');

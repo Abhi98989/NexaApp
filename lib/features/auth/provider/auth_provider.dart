@@ -81,6 +81,7 @@ class AuthProvider extends ChangeNotifier {
       await LocalStorage().saveData('roleCode', rCode);
       await LocalStorage().saveData('username', user.username);
       await LocalStorage().saveData('userId', user.id);
+      await LocalStorage().saveData('last_user_id', user.id);
       await LocalStorage().saveData('fullName', user.fullName ?? user.username);
       try {
         await SecureStorageService().write(
@@ -167,6 +168,7 @@ class AuthProvider extends ChangeNotifier {
             LocalStorage().saveData('roleCode', rCode);
             LocalStorage().saveData('username', user.username);
             LocalStorage().saveData('userId', user.id);
+            LocalStorage().saveData('last_user_id', user.id);
             LocalStorage().saveData('fullName', user.fullName ?? user.username);
             await secureStorage.write('cached_user_profile', jsonEncode(user.toJson()));
           }
@@ -212,6 +214,7 @@ class AuthProvider extends ChangeNotifier {
         LocalStorage().saveData('roleCode', rCode);
         LocalStorage().saveData('username', user.username);
         LocalStorage().saveData('userId', user.id);
+        LocalStorage().saveData('last_user_id', user.id);
         LocalStorage().saveData('fullName', user.fullName ?? user.username);
         await SecureStorageService().write(
           'cached_user_profile',

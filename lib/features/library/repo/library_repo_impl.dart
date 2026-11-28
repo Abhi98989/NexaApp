@@ -306,10 +306,9 @@ class LibraryRepoImpl implements LibraryRepo {
     String? customDueDate,
   }) async {
     final res = await _httpHelper.post(
-      ApiEndpoints.libraryReturn,
+      ApiEndpoints.libraryRenew,
       data: {
         'transactionId': transactionId,
-        'action': 'RENEW',
         if (customDueDate != null && customDueDate.isNotEmpty)
           'customDueDate': customDueDate,
       },
