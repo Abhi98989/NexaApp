@@ -21,6 +21,7 @@ class ApiEndpoints {
   // Auth Endpoints
   static const login = '/auth/login';
   static const logout = '/auth/logout';
+  static const refresh = '/auth/refresh';
   static const profile = '/auth/profile';
   static const changePassword = '/auth/change-password';
   static const forgotPassword = '/auth/forgot-password';

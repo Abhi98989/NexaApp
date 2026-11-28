@@ -4,11 +4,14 @@ import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import '../../../app.dart';
 import '../../../shared/enums/user_role.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
+import '../../../core/services/app_bootstrapper_service.dart';
 import '../../../core/services/fcm_topic_manager.dart';
 import '../../../core/services/fcm_service.dart';
 import '../../../core/services/session_cleanup_service.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../../notification/provider/notification_provider.dart';
 import '../model/user_model.dart';
 import '../repo/auth_repo.dart';
@@ -21,7 +24,27 @@ class AuthProvider extends ChangeNotifier {
       : _authRepo = authRepo ?? AuthRepoImpl() {
     SessionCleanupService.onSessionExpired = () {
       _currentUser = null;
-      notifyListeners();
+      AppBootstrapperService.reset();
+      _safeNotifyListeners();
+
+      final nav = appNavigatorKey.currentState;
+      if (nav != null && nav.mounted) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          final currentNav = appNavigatorKey.currentState;
+          if (currentNav == null || !currentNav.mounted) return;
+          currentNav.pushNamedAndRemoveUntil(
+            AppRouter.login,
+            (route) => false,
+          );
+          final ctx = appNavigatorKey.currentContext;
+          if (ctx != null && ctx.mounted) {
+            AppSnackbar.showWarning(
+              ctx,
+              'Session expired or credentials updated. Please sign in again.',
+            );
+          }
+        });
+      }
     };
   }
 
@@ -240,15 +263,10 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Logout
+  /// Logout — wipes local session immediately and notifies backend/FCM in background.
   Future<void> logout() async {
-    _setLoading(true);
     try {
-      // 1. Unsubscribe from all active FCM topics
-      await FCMTopicManager.unsubscribeAllTopics();
-      // 2. Perform backend logout
       await _authRepo.logout();
-      // 3. Wipe all local session, Drift, and cached data
       await SessionCleanupService.wipeAll();
     } finally {
       _currentUser = null;

@@ -14,6 +14,7 @@ import 'network_exceptions.dart';
 class THttpHelper {
   final LocalStorage storage = LocalStorage();
   final SecureStorageService _secureStorage = SecureStorageService();
+  static Completer<bool>? _refreshLock;
 
   /// Returns true only when [url] targets the configured API host.
   static bool isTrustedApiHost(String url, {String? customBaseUrl}) {
@@ -57,8 +58,8 @@ class THttpHelper {
     final savedCookies = includeAuth ? await readSecure('saved_cookies') : null;
     final token = includeAuth
         ? firstNonEmpty([
+            await readSecure('nexa_refresh_token'),
             await readSecure('token'),
-            await readSecure('nexa_access_token'),
             await readSecure('nexa_session'),
           ])
         : null;
@@ -67,7 +68,7 @@ class THttpHelper {
     if (savedCookies != null && savedCookies.isNotEmpty) {
       cookieHeader = savedCookies;
     } else if (token != null) {
-      cookieHeader = 'nexa_session=$token; nexa_access_token=$token';
+      cookieHeader = 'nexa_refresh_token=$token; nexa_session=$token';
     }
 
     return {
@@ -114,10 +115,10 @@ class THttpHelper {
         .map((e) => '${e.key}=${e.value}')
         .join('; ');
     await _secureStorage.write('saved_cookies', newCookieString);
-    if (cookieJar.containsKey('nexa_access_token')) {
-      await _secureStorage.write('token', cookieJar['nexa_access_token']!);
-    } else if (cookieJar.containsKey('nexa_session')) {
-      await _secureStorage.write('token', cookieJar['nexa_session']!);
+    final primaryToken =
+        cookieJar['nexa_refresh_token'] ?? cookieJar['nexa_session'];
+    if (primaryToken != null && primaryToken.isNotEmpty) {
+      await _secureStorage.write('token', primaryToken);
     }
   }
 
@@ -147,6 +148,77 @@ class THttpHelper {
     return '$baseUrl$normalizedEndpoint';
   }
 
+  Future<http.Response> _sendRequest(
+    String url,
+    String method,
+    Map<String, String> headers,
+    dynamic data,
+  ) {
+    final uri = Uri.parse(url);
+    final body = data != null ? json.encode(data) : null;
+    switch (method.toUpperCase()) {
+      case 'POST':
+        return http
+            .post(uri, headers: headers, body: body)
+            .timeout(const Duration(seconds: 15));
+      case 'PUT':
+        return http
+            .put(uri, headers: headers, body: body)
+            .timeout(const Duration(seconds: 15));
+      case 'PATCH':
+        return http
+            .patch(uri, headers: headers, body: body)
+            .timeout(const Duration(seconds: 15));
+      case 'DELETE':
+        return http
+            .delete(uri, headers: headers)
+            .timeout(const Duration(seconds: 15));
+      default:
+        return http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 15));
+    }
+  }
+
+  Future<bool> _tryRefreshSession() async {
+    if (_refreshLock != null) return _refreshLock!.future;
+    final lock = Completer<bool>();
+    _refreshLock = lock;
+    var ok = false;
+    try {
+      final refreshUrl = await buildUrl(ApiEndpoints.refresh);
+      final headers = await getHeaders(url: refreshUrl);
+      if (!headers.containsKey('Authorization') &&
+          !headers.containsKey('Cookie')) {
+        return false;
+      }
+      final res = await http
+          .post(Uri.parse(refreshUrl), headers: headers)
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        if (isTrustedApiHost(refreshUrl, customBaseUrl: getCustomBaseUrl())) {
+          await processSetCookie(res.headers['set-cookie']);
+        }
+        try {
+          final decoded = json.decode(res.body);
+          final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+          final refreshedToken = data is Map ? data['token']?.toString() : null;
+          if (refreshedToken != null && refreshedToken.isNotEmpty) {
+            await _secureStorage.write('token', refreshedToken);
+            await _secureStorage.write('nexa_refresh_token', refreshedToken);
+          }
+        } catch (_) {}
+        ok = true;
+      }
+      return ok;
+    } catch (_) {
+      return false;
+    } finally {
+      if (!lock.isCompleted) lock.complete(ok);
+      _refreshLock = null;
+    }
+  }
+
   Future<ApiResponse<dynamic>> request(
     String endpoint, {
     String method = 'GET',
@@ -154,49 +226,21 @@ class THttpHelper {
   }) async {
     try {
       final url = await buildUrl(endpoint);
-      final headers = await getHeaders(url: url);
+      var headers = await getHeaders(url: url);
       if (kDebugMode) {
         log('THttpHelper Request: [$method] $url');
       }
 
-      http.Response response;
-      switch (method.toUpperCase()) {
-        case 'POST':
-          response = await http
-              .post(
-                Uri.parse(url),
-                headers: headers,
-                body: data != null ? json.encode(data) : null,
-              )
-              .timeout(const Duration(seconds: 15));
-          break;
-        case 'PUT':
-          response = await http
-              .put(
-                Uri.parse(url),
-                headers: headers,
-                body: data != null ? json.encode(data) : null,
-              )
-              .timeout(const Duration(seconds: 15));
-          break;
-        case 'PATCH':
-          response = await http
-              .patch(
-                Uri.parse(url),
-                headers: headers,
-                body: data != null ? json.encode(data) : null,
-              )
-              .timeout(const Duration(seconds: 15));
-          break;
-        case 'DELETE':
-          response = await http
-              .delete(Uri.parse(url), headers: headers)
-              .timeout(const Duration(seconds: 15));
-          break;
-        default:
-          response = await http
-              .get(Uri.parse(url), headers: headers)
-              .timeout(const Duration(seconds: 15));
+      var response = await _sendRequest(url, method, headers, data);
+      final isAuthLifecycleEndpoint =
+          endpoint.contains(ApiEndpoints.login) ||
+          endpoint.contains(ApiEndpoints.logout) ||
+          endpoint.contains(ApiEndpoints.refresh);
+      if (response.statusCode == 401 && !isAuthLifecycleEndpoint) {
+        if (await _tryRefreshSession()) {
+          headers = await getHeaders(url: url);
+          response = await _sendRequest(url, method, headers, data);
+        }
       }
 
       if (isTrustedApiHost(url, customBaseUrl: getCustomBaseUrl())) {
@@ -228,6 +272,16 @@ class THttpHelper {
       request(endpoint, method: 'PATCH', data: data);
   Future<ApiResponse<dynamic>> delete(String endpoint) =>
       request(endpoint, method: 'DELETE');
+
+  /// Sends a POST request using pre-resolved [url] and [headers] (e.g. fire-and-forget logout).
+  Future<void> postWithHeaders(
+    String url, {
+    required Map<String, String> headers,
+  }) async {
+    await http
+        .post(Uri.parse(url), headers: headers)
+        .timeout(const Duration(seconds: 5));
+  }
 
   Future<ApiResponse<dynamic>> uploadFile(
     String endpoint,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:sikshya_nexa/core/database/app_database.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import '../model/attendance_record_model.dart';
 import 'attendance_service.dart';
 
@@ -14,8 +15,8 @@ class AttendanceSyncService {
   String? get lastSyncError => _lastSyncError;
 
   AttendanceSyncService({AttendanceService? service, AppDatabase? db})
-      : _service = service ?? AttendanceService(),
-        _db = db ?? AppDatabase.instance;
+    : _service = service ?? AttendanceService(),
+      _db = db ?? AppDatabase.instance;
 
   Future<void> clearQueue() async {
     await _db.clearAllPendingAttendanceSubmissions();
@@ -42,7 +43,9 @@ class AttendanceSyncService {
         return 0;
       }
 
-      debugPrint("🔄 [AttendanceSync] Starting sync for ${pendingSubmissions.length} offline attendance sessions...");
+      debugPrint(
+        "🔄 [AttendanceSync] Starting sync for ${pendingSubmissions.length} offline attendance sessions...",
+      );
 
       for (final submission in pendingSubmissions) {
         try {
@@ -51,12 +54,21 @@ class AttendanceSyncService {
           // Parse records from stored JSON
           final List<dynamic> decoded = jsonDecode(submission.recordsJson);
           final records = decoded
-              .map((e) => AttendanceRecordModel.fromJson(e as Map<String, dynamic>))
-              .where((r) => r.status != AttendanceStatus.unmarked && r.studentId.isNotEmpty)
+              .map(
+                (e) =>
+                    AttendanceRecordModel.fromJson(e as Map<String, dynamic>),
+              )
+              .where(
+                (r) =>
+                    r.status != AttendanceStatus.unmarked &&
+                    r.studentId.isNotEmpty,
+              )
               .toList();
 
           if (records.isEmpty) {
-            debugPrint("⚠️ [AttendanceSync] Submission ${submission.id} has no marked records. Discarding.");
+            debugPrint(
+              "⚠️ [AttendanceSync] Submission ${submission.id} has no marked records. Discarding.",
+            );
             await _db.updateSyncStatus(id: submission.id, status: 'SYNCED');
             continue;
           }
@@ -65,7 +77,11 @@ class AttendanceSyncService {
           String? cleanSectionId = submission.sectionId?.trim();
           if (cleanSectionId != null) {
             final s = cleanSectionId.toLowerCase();
-            if (s.isEmpty || s == 'null' || s == 'undefined' || s == 'none' || s == 'all') {
+            if (s.isEmpty ||
+                s == 'null' ||
+                s == 'undefined' ||
+                s == 'none' ||
+                s == 'all') {
               cleanSectionId = null;
             }
           }
@@ -73,7 +89,12 @@ class AttendanceSyncService {
           String? cleanSubjectId = submission.subjectId?.trim();
           if (cleanSubjectId != null) {
             final s = cleanSubjectId.toLowerCase();
-            if (s.isEmpty || s == 'null' || s == 'undefined' || s == 'none' || s == 'daily' || s == 'all') {
+            if (s.isEmpty ||
+                s == 'null' ||
+                s == 'undefined' ||
+                s == 'none' ||
+                s == 'daily' ||
+                s == 'all') {
               cleanSubjectId = null;
             }
           }
@@ -90,24 +111,31 @@ class AttendanceSyncService {
           // Success: saveAttendanceRecords returned sessionId without throwing
           await _db.updateSyncStatus(id: submission.id, status: 'SYNCED');
           syncedCount++;
-          debugPrint("✅ [AttendanceSync] Successfully synced session ${submission.id} (server sessionId: $sessionId) for date ${submission.date}");
+          debugPrint(
+            "✅ [AttendanceSync] Successfully synced session ${submission.id} (server sessionId: $sessionId) for date ${submission.date}",
+          );
         } catch (e) {
           final errorMsg = e.toString().replaceAll('Exception: ', '');
           _lastSyncError = errorMsg;
           final lower = errorMsg.toLowerCase();
-          final isPermanentError = lower.contains('forbidden') ||
-              lower.contains('not authorized') ||
-              lower.contains('permission') ||
-              lower.contains('only the class teacher') ||
-              lower.contains('not assigned') ||
-              lower.contains('invalid') ||
-              lower.contains('403') ||
-              lower.contains('401') ||
-              lower.contains('400') ||
-              lower.contains('404') ||
-              lower.contains('uuid') ||
-              lower.contains('required') ||
-              lower.contains('not belong');
+          final isAuthError =
+              (e is NetworkException && e.statusCode == 401) ||
+              lower.contains('unauthorized') ||
+              lower.contains('session expired') ||
+              lower.contains('401');
+          final isPermanentError =
+              !isAuthError &&
+              (lower.contains('forbidden') ||
+                  lower.contains('permission') ||
+                  lower.contains('only the class teacher') ||
+                  lower.contains('not assigned') ||
+                  lower.contains('invalid') ||
+                  lower.contains('403') ||
+                  lower.contains('400') ||
+                  lower.contains('404') ||
+                  lower.contains('uuid') ||
+                  lower.contains('required') ||
+                  lower.contains('not belong'));
 
           if (isPermanentError) {
             await _db.updateSyncStatus(

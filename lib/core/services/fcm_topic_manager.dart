@@ -24,20 +24,18 @@ class FCMTopicManager {
       final prefs = await SharedPreferences.getInstance();
       final existingTopics = prefs.getStringList(_topicsKey) ?? [];
 
-      final List<String> newTopics = [
-        'all',
-        'all_users',
-        'notices',
-      ];
+      final List<String> newTopics = ['all', 'all_users', 'notices'];
 
       if (userId.isNotEmpty) {
         newTopics.add('user_$userId');
       }
 
       final normalizedRole = role.toUpperCase();
-      if (normalizedRole.contains('TEACHER') || normalizedRole.contains('STAFF')) {
+      if (normalizedRole.contains('TEACHER') ||
+          normalizedRole.contains('STAFF')) {
         newTopics.add('teachers');
-      } else if (normalizedRole.contains('ADMIN') || normalizedRole.contains('PRINCIPAL')) {
+      } else if (normalizedRole.contains('ADMIN') ||
+          normalizedRole.contains('PRINCIPAL')) {
         newTopics.add('school_admins');
         newTopics.add('admins');
       } else if (normalizedRole.contains('STUDENT')) {
@@ -51,9 +49,11 @@ class FCMTopicManager {
         newTopics.add('school_$institutionId');
         newTopics.add('institution_$institutionId');
 
-        if (normalizedRole.contains('TEACHER') || normalizedRole.contains('STAFF')) {
+        if (normalizedRole.contains('TEACHER') ||
+            normalizedRole.contains('STAFF')) {
           newTopics.add('inst_${institutionId}_teachers');
-        } else if (normalizedRole.contains('ADMIN') || normalizedRole.contains('PRINCIPAL')) {
+        } else if (normalizedRole.contains('ADMIN') ||
+            normalizedRole.contains('PRINCIPAL')) {
           newTopics.add('inst_${institutionId}_admins');
         } else if (normalizedRole.contains('STUDENT')) {
           newTopics.add('inst_${institutionId}_students');
@@ -88,33 +88,48 @@ class FCMTopicManager {
           }
         }),
       );
-      debugPrint("✅ [FCMTopicManager] Successfully registered topics: $newTopics");
-
+      debugPrint(
+        "[FCMTopicManager] Successfully registered topics: $newTopics",
+      );
     } catch (e) {
-      debugPrint("❌ [FCMTopicManager] Error in subscribeUserTopics: $e");
+      debugPrint("[FCMTopicManager] Error in subscribeUserTopics: $e");
     }
   }
 
   /// Unsubscribes from ALL currently active topics.
-  /// MUST be called on User Logout to guarantee no cross-account notification leaks.
-  static Future<void> unsubscribeAllTopics() async {
+  /// Reads and clears local topic state immediately (awaited), then dispatches
+  /// Firebase topic unsubscriptions in parallel without blocking the caller.
+  static Future<void> unsubscribeAllTopics({
+    bool waitForNetwork = false,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final existingTopics = prefs.getStringList(_topicsKey) ?? [];
+      await prefs.remove(_topicsKey);
+      _processedMessages.clear();
 
       if (existingTopics.isNotEmpty) {
-        debugPrint("🔄 [FCMTopicManager] Unsubscribing from topics: $existingTopics");
-        for (final topic in existingTopics) {
-          await FCMService.unsubscribeFromTopic(topic);
+        debugPrint(
+          "[FCMTopicManager] Unsubscribing from topics: $existingTopics",
+        );
+        final unsubFuture =
+            Future.wait(existingTopics.map(FCMService.unsubscribeFromTopic))
+                .then((_) {
+                  debugPrint(
+                    "[FCMTopicManager] Unsubscribed all topics on logout.",
+                  );
+                })
+                .catchError((e) {
+                  debugPrint(
+                    "[FCMTopicManager] Error unsubscribing topics: $e",
+                  );
+                });
+        if (waitForNetwork) {
+          await unsubFuture;
         }
-        await prefs.remove(_topicsKey);
       }
-
-      _processedMessages.clear();
-      debugPrint("✅ [FCMTopicManager] Cleaned up all topic subscriptions on logout.");
-
     } catch (e) {
-      debugPrint("❌ [FCMTopicManager] Error in unsubscribeAllTopics: $e");
+      debugPrint("[FCMTopicManager] Error in unsubscribeAllTopics: $e");
     }
   }
 
@@ -122,14 +137,17 @@ class FCMTopicManager {
   static bool isDuplicateNotification(String? messageId, String? contentHash) {
     final now = DateTime.now();
     _processedMessages.removeWhere(
-      (key, ts) => now.difference(ts) >
+      (key, ts) =>
+          now.difference(ts) >
           (key.startsWith('id:') ? _messageIdTtl : _contentHashTtl),
     );
 
     if (messageId != null && messageId.isNotEmpty) {
       final key = 'id:$messageId';
       if (_processedMessages.containsKey(key)) {
-        debugPrint("⚠️ [FCMTopicManager] Suppressed duplicate by messageId: $messageId");
+        debugPrint(
+          "⚠️ [FCMTopicManager] Suppressed duplicate by messageId: $messageId",
+        );
         return true;
       }
       _processedMessages[key] = now;
@@ -138,7 +156,9 @@ class FCMTopicManager {
     if (contentHash != null && contentHash.isNotEmpty) {
       final key = 'hash:$contentHash';
       if (_processedMessages.containsKey(key)) {
-        debugPrint("⚠️ [FCMTopicManager] Suppressed duplicate by contentHash: $contentHash");
+        debugPrint(
+          "⚠️ [FCMTopicManager] Suppressed duplicate by contentHash: $contentHash",
+        );
         return true;
       }
       _processedMessages[key] = now;

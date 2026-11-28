@@ -25,6 +25,22 @@ class NetworkException implements Exception {
     }
   }
 
+  static bool isConnectivityError(Object error) {
+    if (error is NetworkException && error.statusCode != null) {
+      return false;
+    }
+    final lower = error.toString().toLowerCase();
+    return lower.contains('socketexception') ||
+        lower.contains('no internet') ||
+        lower.contains('timeout') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('clientexception') ||
+        lower.contains('connection closed') ||
+        lower.contains('connection refused') ||
+        lower.contains('network is unreachable') ||
+        lower.contains('network error');
+  }
+
   @override
   String toString() => message;
 }

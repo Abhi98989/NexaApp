@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/network/t_http_helper.dart';
 import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/storage/secure_storage_service.dart';
@@ -53,16 +55,20 @@ class AuthRepoImpl implements AuthRepo {
           ? resData['data'] as Map<String, dynamic>
           : resData;
       final String? token =
+          innerData['refreshToken']?.toString() ??
           innerData['token']?.toString() ??
-          innerData['accessToken']?.toString() ??
+          innerData['sessionToken']?.toString() ??
           innerData['jwt']?.toString() ??
           innerData['session']?.toString() ??
           innerData['nexa_session']?.toString() ??
+          innerData['accessToken']?.toString() ??
+          resData['refreshToken']?.toString() ??
           resData['token']?.toString() ??
           resData['accessToken']?.toString();
 
       if (token != null && token.isNotEmpty) {
         await _storage.write('token', token);
+        await _storage.write('nexa_refresh_token', token);
         await _storage.write('nexa_session', token);
       }
 
@@ -115,16 +121,35 @@ class AuthRepoImpl implements AuthRepo {
         user = UserModel.fromJson(innerData);
       }
 
+      // Clear offline attendance queue only when switching to a different account
+      final previousUserId = _localStorage
+          .getDataSync('last_user_id')
+          ?.toString();
+      if (previousUserId != null &&
+          previousUserId.isNotEmpty &&
+          previousUserId != user.id) {
+        try {
+          await AppDatabase.instance.clearAllPendingAttendanceSubmissions();
+        } catch (_) {}
+      }
+      await _localStorage.saveData('last_user_id', user.id);
+
       await _storage.write(SecureStorageService.userKey, user.username);
       final roleCode = user.institution?.roleCode ?? user.accountType;
       await _storage.write('roleCode', roleCode);
       await _localStorage.saveData('roleCode', roleCode);
       await _localStorage.saveData('accountType', user.accountType);
       if (user.institution?.institutionName != null) {
-        await _localStorage.saveData('institutionName', user.institution!.institutionName!);
+        await _localStorage.saveData(
+          'institutionName',
+          user.institution!.institutionName!,
+        );
       }
       if (user.institution?.institutionId != null) {
-        await _localStorage.saveData('institutionId', user.institution!.institutionId!);
+        await _localStorage.saveData(
+          'institutionId',
+          user.institution!.institutionId!,
+        );
       }
       try {
         await _storage.write('cached_user_profile', jsonEncode(user.toJson()));
@@ -146,7 +171,10 @@ class AuthRepoImpl implements AuthRepo {
         final data = resData['data'] as Map<String, dynamic>;
         final user = UserModel.fromJson(data);
         try {
-          await _storage.write('cached_user_profile', jsonEncode(user.toJson()));
+          await _storage.write(
+            'cached_user_profile',
+            jsonEncode(user.toJson()),
+          );
         } catch (_) {}
         return user;
       }
@@ -191,11 +219,14 @@ class AuthRepoImpl implements AuthRepo {
   @override
   Future<void> logout() async {
     try {
-      await _httpHelper
-          .post(ApiEndpoints.logout)
-          .timeout(const Duration(seconds: 5));
+      final url = await _httpHelper.buildUrl(ApiEndpoints.logout);
+      final headers = await _httpHelper.getHeaders(url: url);
+      unawaited(
+        _httpHelper
+            .postWithHeaders(url, headers: headers)
+            .timeout(const Duration(seconds: 5))
+            .catchError((_) {}),
+      );
     } catch (_) {}
-    await _storage.clearAll();
-    await _localStorage.clearAll();
   }
 }

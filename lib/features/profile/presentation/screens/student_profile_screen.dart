@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/ui_helpers.dart';
@@ -10,6 +11,7 @@ import '../../../../core/widgets/app_avatar.dart';
 import '../../../auth/provider/auth_provider.dart';
 import '../../model/student_profile_model.dart';
 import '../../provider/profile_provider.dart';
+import '../widgets/profile_minimal_widgets.dart';
 
 class StudentProfileScreen extends StatefulWidget {
   final StudentProfileModel? student;
@@ -235,9 +237,9 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
             'Student Profile',
             style: TextStyle(
               color: AppColors.deepForest,
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
             ),
           ),
           bottom: const PreferredSize(
@@ -253,6 +255,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        toolbarHeight: 50,
         elevation: 0,
         scrolledUnderElevation: 0,
         bottom: const PreferredSize(
@@ -271,9 +274,9 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
           'Student Profile',
           style: TextStyle(
             color: AppColors.deepForest,
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
           ),
         ),
         actions: [
@@ -301,7 +304,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
             return [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                   child: Column(
                     children: [
                       _buildStudentHeaderCard(student),
@@ -327,13 +330,9 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
   }
 
   Widget _buildStudentHeaderCard(StudentProfileModel student) {
-    String? avatarUrl = student.profileImageUrl?.trim();
-    if (avatarUrl != null &&
-        avatarUrl.isNotEmpty &&
-        !avatarUrl.startsWith('http')) {
-      avatarUrl =
-          'https://edu.thenexaedu.com${avatarUrl.startsWith('/') ? '' : '/'}$avatarUrl';
-    }
+    final resolvedAvatar = ApiEndpoints.resolveUrl(student.profileImageUrl);
+    final avatarUrl = resolvedAvatar.isNotEmpty ? resolvedAvatar : null;
+    final canPreviewAvatar = resolvePreviewablePhotoUrl(avatarUrl) != null;
 
     final phone = student.contactNo ?? '';
     final parentPhone =
@@ -343,286 +342,202 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
         '';
     final email = student.email ?? '';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-      ),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar with status indicator
-              Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  AppAvatar(
-                    imageUrl: avatarUrl,
-                    fallbackText: student.fullName,
-                    radius: 36,
-                    fontSize: 24,
-                  ),
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: student.isActive
-                          ? AppColors.successGreen
-                          : Colors.red,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 12),
+    final subtitleParts = [
+      if (student.className != null && student.className!.isNotEmpty)
+        student.className!,
+      if (student.sectionName != null && student.sectionName!.isNotEmpty)
+        'Sec ${student.sectionName}',
+      if (student.rollNumber != null &&
+          student.rollNumber!.isNotEmpty &&
+          student.rollNumber != '-')
+        'Roll #${student.rollNumber}',
+    ];
 
-              // Student Identity & Badges
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          child: Column(
+            children: [
+              // Centered framed avatar with status dot
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: canPreviewAvatar
+                    ? () => openProfilePhotoFullscreen(
+                        context,
+                        imageUrl: avatarUrl,
+                        title: student.fullName,
+                      )
+                    : null,
+                child: Stack(
+                  alignment: Alignment.bottomRight,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            student.fullName,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                              letterSpacing: -0.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                    Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.deepForest.withValues(alpha: 0.25),
+                          width: 1.5,
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE6F4EA),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            student.isActive ? 'ACTIVE' : 'INACTIVE',
-                            style: const TextStyle(
-                              color: Color(0xFF005C4A),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      [
-                        if (student.className != null &&
-                            student.className!.isNotEmpty)
-                          student.className!,
-                        if (student.sectionName != null &&
-                            student.sectionName!.isNotEmpty)
-                          'Sec ${student.sectionName}',
-                        if (student.rollNumber != null &&
-                            student.rollNumber!.isNotEmpty &&
-                            student.rollNumber != '-')
-                          'Roll #${student.rollNumber}',
-                      ].join(' • '),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w600,
+                      ),
+                      child: AppAvatar(
+                        imageUrl: avatarUrl,
+                        fallbackText: student.fullName,
+                        radius: 36,
+                        fontSize: 22,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      student.institutionName?.isNotEmpty == true
-                          ? student.institutionName!
-                          : 'NexaEdu Academic Campus',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF94A3B8),
-                        fontWeight: FontWeight.w500,
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: student.isActive
+                            ? AppColors.successGreen
+                            : Colors.red,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+
+              // Centered student name
+              Text(
+                student.fullName,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.3,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+
+              if (subtitleParts.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitleParts.join(' • '),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 8),
+
+              // Status & school pills
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ProfilePillBadge(
+                    label: student.isActive ? 'ACTIVE' : 'INACTIVE',
+                    icon: student.isActive
+                        ? Icons.verified_rounded
+                        : Icons.pause_circle_outline_rounded,
+                    color: student.isActive
+                        ? AppColors.deepForest
+                        : const Color(0xFFB91C1C),
+                    backgroundColor: student.isActive
+                        ? AppColors.deepForest.withValues(alpha: 0.08)
+                        : const Color(0xFFFEE2E2),
+                  ),
+                  if (student.institutionName?.isNotEmpty == true)
+                    ProfilePillBadge(
+                      label: student.institutionName!,
+                      icon: Icons.account_balance_outlined,
+                      color: const Color(0xFF334155),
+                      backgroundColor: const Color(0xFFF8FAFC),
+                    ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Quick Action Row
+              Row(
+                children: [
+                  Expanded(
+                    child: ProfileQuickAction(
+                      icon: Icons.phone_outlined,
+                      label: 'Student',
+                      enabled: phone.isNotEmpty,
+                      onTap: () => _launchPhone(phone),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ProfileQuickAction(
+                      icon: Icons.family_restroom_outlined,
+                      label: 'Parent',
+                      enabled: parentPhone.isNotEmpty,
+                      onTap: () => _launchPhone(parentPhone),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ProfileQuickAction(
+                      icon: Icons.mail_outline_rounded,
+                      label: 'Email',
+                      enabled: email.isNotEmpty,
+                      onTap: () => _launchEmail(email),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
+        ),
+        const SizedBox(height: 10),
 
-          const SizedBox(height: 12),
-
-          // 4 Metric Chips Row
-          Row(
-            children: [
-              _buildMiniMetric(
-                'ROLL',
-                student.rollNumber?.isNotEmpty == true
+        // 4-Column Single-Row Stat Grid
+        ProfileStatGrid(
+          rows: [
+            [
+              ProfileStatItem(
+                label: 'Roll',
+                value: student.rollNumber?.isNotEmpty == true
                     ? student.rollNumber!
                     : '—',
-                const Color(0xFF0F172A),
               ),
-              _buildMiniMetric(
-                'BLOOD',
-                student.bloodGroup?.isNotEmpty == true
+              ProfileStatItem(
+                label: 'Blood',
+                value: student.bloodGroup?.isNotEmpty == true
                     ? student.bloodGroup!
                     : '—',
-                const Color(0xFFDC2626),
+                valueColor: const Color(0xFFDC2626),
               ),
-              _buildMiniMetric(
-                'ATTENDANCE',
-                '${student.presentDays ?? "0"} Days',
-                const Color(0xFF008565),
+              ProfileStatItem(
+                label: 'Attendance',
+                value: '${student.presentDays ?? "0"}d',
+                valueColor: AppColors.deepForest,
               ),
-              _buildMiniMetric(
-                'TRANSPORT',
-                student.transportRoute?.isNotEmpty == true
+              ProfileStatItem(
+                label: 'Transport',
+                value: student.transportRoute?.isNotEmpty == true
                     ? student.transportRoute!
                     : '—',
-                const Color(0xFF0F172A),
               ),
             ],
-          ),
-
-          const SizedBox(height: 10),
-          const Divider(color: Color(0xFFF1F5F9), height: 1),
-          const SizedBox(height: 8),
-
-          // Quick Action Row
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionPill(
-                  icon: Icons.phone_outlined,
-                  label: 'Student',
-                  enabled: phone.isNotEmpty,
-                  color: AppColors.deepForest,
-                  bgColor: Colors.white,
-                  onTap: () => _launchPhone(phone),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _buildActionPill(
-                  icon: Icons.family_restroom_outlined,
-                  label: 'Parent',
-                  enabled: parentPhone.isNotEmpty,
-                  color: AppColors.deepForest,
-                  bgColor: Colors.white,
-                  onTap: () => _launchPhone(parentPhone),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _buildActionPill(
-                  icon: Icons.mail_outline_rounded,
-                  label: 'Email',
-                  enabled: email.isNotEmpty,
-                  color: AppColors.deepForest,
-                  bgColor: Colors.white,
-                  onTap: () => _launchEmail(email),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMiniMetric(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFF64748B),
-                fontSize: 8.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
-              maxLines: 1,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildActionPill({
-    required IconData icon,
-    required String label,
-    required bool enabled,
-    required Color color,
-    required Color bgColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: enabled ? const Color(0xFFCBD5E1) : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 13,
-              color: enabled ? color : const Color(0xFF94A3B8),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: enabled ? color : const Color(0xFF94A3B8),
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 
@@ -632,7 +547,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
       height: 38,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       padding: const EdgeInsets.all(3),
@@ -640,24 +555,24 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
         controller: _tabController,
         indicator: BoxDecoration(
           color: AppColors.deepForest,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         labelColor: Colors.white,
         unselectedLabelColor: const Color(0xFF64748B),
         labelStyle: const TextStyle(
-          fontSize: 11.5,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: const TextStyle(
-          fontSize: 11.5,
+          fontSize: 12,
           fontWeight: FontWeight.w500,
         ),
         tabs: const [
           Tab(text: 'Academics'),
-          Tab(text: 'Parents & Family'),
-          Tab(text: 'Personal Details'),
+          Tab(text: 'Family'),
+          Tab(text: 'Personal'),
         ],
       ),
     );
@@ -667,7 +582,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
   Widget _buildAcademicsTab(StudentProfileModel student) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         children: [
           // Dues alert if any
@@ -677,48 +592,51 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
             const SizedBox(height: 10),
           ],
 
-          _buildSectionCard(
+          ProfileSectionGroup(
             title: 'Enrollment & Academic Record',
-            icon: Icons.school_rounded,
-            iconColor: AppColors.deepForest,
             children: [
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.class_outlined,
                 label: 'Class & Section',
                 value: student.displayClassSection.isNotEmpty
                     ? student.displayClassSection
                     : '—',
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.numbers_rounded,
                 label: 'Roll Number',
                 value: student.rollNumber?.isNotEmpty == true
                     ? student.rollNumber!
                     : '—',
-                onCopy: () =>
-                    _copyToClipboard(student.rollNumber ?? '', 'Roll Number'),
+                onCopy: student.rollNumber?.isNotEmpty == true
+                    ? () =>
+                        _copyToClipboard(student.rollNumber!, 'Roll Number')
+                    : null,
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.pin_outlined,
                 label: 'Registration / ID No.',
                 value: student.registrationNumber?.isNotEmpty == true
                     ? student.registrationNumber!
                     : '—',
-                onCopy: () => _copyToClipboard(
-                  student.registrationNumber ?? '',
-                  'Registration No.',
-                ),
+                onCopy: student.registrationNumber?.isNotEmpty == true
+                    ? () => _copyToClipboard(
+                          student.registrationNumber!,
+                          'Registration No.',
+                        )
+                    : null,
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.qr_code_2_rounded,
                 label: 'IEMIS Code',
                 value: student.iemisCode?.isNotEmpty == true
                     ? student.iemisCode!
                     : '—',
-                onCopy: () =>
-                    _copyToClipboard(student.iemisCode ?? '', 'IEMIS Code'),
+                onCopy: student.iemisCode?.isNotEmpty == true
+                    ? () => _copyToClipboard(student.iemisCode!, 'IEMIS Code')
+                    : null,
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.category_outlined,
                 label: 'Caste Category',
                 value: student.category?.isNotEmpty == true
@@ -727,7 +645,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
               ),
               if (student.motherTongue != null &&
                   student.motherTongue!.isNotEmpty)
-                _buildDetailTile(
+                ProfileInfoRow(
                   icon: Icons.language_rounded,
                   label: 'Mother Tongue',
                   value: student.motherTongue!,
@@ -735,7 +653,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
               if (student.disabilityType != null &&
                   student.disabilityType!.isNotEmpty &&
                   student.disabilityType!.toUpperCase() != 'NONE')
-                _buildDetailTile(
+                ProfileInfoRow(
                   icon: Icons.accessible_rounded,
                   label: 'Disability Status',
                   value: student.disabilityType!,
@@ -743,18 +661,18 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
               if (student.scholarshipType != null &&
                   student.scholarshipType!.isNotEmpty &&
                   student.scholarshipType!.toUpperCase() != 'NONE')
-                _buildDetailTile(
+                ProfileInfoRow(
                   icon: Icons.card_giftcard_rounded,
                   label: 'Scholarship',
                   value: student.scholarshipType!,
                 ),
               if (student.hasEcdExperience == true)
-                _buildDetailTile(
+                const ProfileInfoRow(
                   icon: Icons.child_care_rounded,
                   label: 'ECD Experience',
                   value: 'Yes (Grade 1 Flash I)',
                 ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.menu_book_outlined,
                 label: 'Program / Stream',
                 value: student.program?.isNotEmpty == true
@@ -763,7 +681,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
               ),
               if (student.sourceOfStudent != null &&
                   student.sourceOfStudent!.isNotEmpty)
-                _buildDetailTile(
+                ProfileInfoRow(
                   icon: Icons.input_rounded,
                   label: 'Source of Student',
                   value: student.sourceOfStudent!,
@@ -779,37 +697,25 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
   Widget _buildFamilyTab(StudentProfileModel student) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: ProfileSectionGroup(
+        title: 'Parents & Guardians',
         children: [
-          // Father Card
           _buildParentTile(
             relationship: 'Father',
             name: student.fatherName,
             phone: student.fatherContact,
-            avatarIcon: Icons.man_rounded,
-            badgeColor: const Color(0xFF0284C7),
           ),
-          const SizedBox(height: 10),
-
-          // Mother Card
           _buildParentTile(
             relationship: 'Mother',
             name: student.motherName,
             phone: student.motherContact,
-            avatarIcon: Icons.woman_rounded,
-            badgeColor: const Color(0xFFD946EF),
           ),
-          const SizedBox(height: 10),
-
-          // Guardian Card (if provided)
           if (student.guardianName != null && student.guardianName!.isNotEmpty)
             _buildParentTile(
               relationship: 'Guardian',
               name: student.guardianName,
               phone: student.guardianContact,
-              avatarIcon: Icons.supervised_user_circle_rounded,
-              badgeColor: const Color(0xFFD97706),
             ),
         ],
       ),
@@ -818,59 +724,62 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
 
   // --- TAB 3: Personal & Address ---
   Widget _buildPersonalTab(StudentProfileModel student) {
+    final hasPhone =
+        student.contactNo != null && student.contactNo!.trim().isNotEmpty;
+    final hasEmail =
+        student.email != null && student.email!.trim().isNotEmpty;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         children: [
-          _buildSectionCard(
+          ProfileSectionGroup(
             title: 'Personal Information',
-            icon: Icons.person_rounded,
-            iconColor: const Color(0xFF7C3AED),
             children: [
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.badge_outlined,
                 label: 'Full Name',
                 value: student.fullName,
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.transgender_rounded,
                 label: 'Gender',
                 value: student.gender?.isNotEmpty == true
                     ? student.gender!
                     : '—',
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.cake_outlined,
                 label: 'Date of Birth (AD)',
                 value: _formatDate(student.dob),
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.calendar_month_outlined,
                 label: 'Nepali DOB (BS)',
                 value: student.nepaliDob?.isNotEmpty == true
                     ? student.nepaliDob!
                     : '—',
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.water_drop_outlined,
                 label: 'Blood Group',
                 value: student.bloodGroup?.isNotEmpty == true
                     ? student.bloodGroup!
                     : '—',
-              ),
-              _buildDetailTile(
-                icon: Icons.phone_android_rounded,
-                label: 'Student Phone',
-                value: student.contactNo?.isNotEmpty == true
-                    ? student.contactNo!
-                    : '—',
-                onTap: student.contactNo != null
-                    ? () => _launchPhone(student.contactNo!)
+                valueColor: student.bloodGroup?.isNotEmpty == true
+                    ? const Color(0xFFDC2626)
                     : null,
               ),
-              if (student.email != null && student.email!.isNotEmpty)
-                _buildDetailTile(
+              ProfileInfoRow(
+                icon: Icons.phone_android_rounded,
+                label: 'Student Phone',
+                value: hasPhone ? student.contactNo! : '—',
+                isPhone: hasPhone,
+                onTap: hasPhone ? () => _launchPhone(student.contactNo!) : null,
+              ),
+              if (hasEmail)
+                ProfileInfoRow(
                   icon: Icons.mail_outline_rounded,
                   label: 'Email Address',
                   value: student.email!,
@@ -878,36 +787,38 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
 
-          _buildSectionCard(
+          ProfileSectionGroup(
             title: 'Address & Residence',
-            icon: Icons.location_on_rounded,
-            iconColor: const Color(0xFF0284C7),
             children: [
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.home_outlined,
                 label: 'Current Address',
                 value: student.currentAddress?.isNotEmpty == true
                     ? student.currentAddress!
                     : '—',
-                onCopy: () => _copyToClipboard(
-                  student.currentAddress ?? '',
-                  'Current Address',
-                ),
+                onCopy: student.currentAddress?.isNotEmpty == true
+                    ? () => _copyToClipboard(
+                          student.currentAddress!,
+                          'Current Address',
+                        )
+                    : null,
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.location_city_rounded,
                 label: 'Permanent Address',
                 value: student.permanentAddress?.isNotEmpty == true
                     ? student.permanentAddress!
                     : '—',
-                onCopy: () => _copyToClipboard(
-                  student.permanentAddress ?? '',
-                  'Permanent Address',
-                ),
+                onCopy: student.permanentAddress?.isNotEmpty == true
+                    ? () => _copyToClipboard(
+                          student.permanentAddress!,
+                          'Permanent Address',
+                        )
+                    : null,
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.map_outlined,
                 label: 'District & Province',
                 value: [
@@ -917,7 +828,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
                     student.province!,
                 ].join(', '),
               ),
-              _buildDetailTile(
+              ProfileInfoRow(
                 icon: Icons.holiday_village_outlined,
                 label: 'Municipality / Ward',
                 value: [
@@ -937,10 +848,10 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
   // --- UI Components ---
   Widget _buildDuesBanner(String dueAmount) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFFCA5A5)),
       ),
       child: Row(
@@ -961,13 +872,13 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
                     'Outstanding Due Balance',
                     style: TextStyle(
                       color: Color(0xFF991B1B),
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     'Unpaid tuition/invoices pending',
-                    style: TextStyle(color: Color(0xFFB91C1C), fontSize: 10.5),
+                    style: TextStyle(color: Color(0xFFB91C1C), fontSize: 11),
                   ),
                 ],
               ),
@@ -990,8 +901,6 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
     required String relationship,
     required String? name,
     required String? phone,
-    required IconData avatarIcon,
-    required Color badgeColor,
   }) {
     final hasPhone =
         phone != null &&
@@ -1003,78 +912,58 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
         ? name.trim()
         : '—';
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          // Avatar
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.deepForest.withValues(alpha: 0.07),
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(
+                color: AppColors.deepForest.withValues(alpha: 0.18),
+              ),
             ),
             child: const Icon(
               Icons.person_outline_rounded,
-              color: Color(0xFF0F172A),
+              color: AppColors.deepForest,
               size: 18,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
 
-          // Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Text(
-                        relationship.toUpperCase(),
-                        style: const TextStyle(
-                          color: Color(0xFF475569),
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  relationship.toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xFF64748B),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                  ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   displayName,
                   style: const TextStyle(
                     color: Color(0xFF0F172A),
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (hasPhone) ...[
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 2),
                   Text(
                     phone,
                     style: const TextStyle(
                       color: Color(0xFF64748B),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w400,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -1082,147 +971,32 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
             ),
           ),
 
-          // Action Button
           if (hasPhone)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF005C4A),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                foregroundColor: AppColors.deepForest,
+                side: BorderSide(
+                  color: AppColors.deepForest.withValues(alpha: 0.25),
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: const Icon(Icons.phone_rounded, size: 13),
+              icon: const Icon(Icons.phone_outlined, size: 14),
               label: const Text(
                 'Call',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
               onPressed: () => _launchPhone(phone),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSectionCard({
-    required String title,
-    required IconData icon,
-    required Color iconColor,
-    required List<Widget> children,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Icon(icon, size: 14, color: const Color(0xFF005C4A)),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Color(0xFF0F172A),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Divider(color: Color(0xFFF1F5F9), height: 1),
-          const SizedBox(height: 4),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailTile({
-    required IconData icon,
-    required String label,
-    required String value,
-    VoidCallback? onTap,
-    VoidCallback? onCopy,
-  }) {
-    final display = value.trim().isEmpty ? '—' : value.trim();
-
-    return InkWell(
-      onTap: onTap ?? onCopy,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5.0, horizontal: 2.0),
-        child: Row(
-          children: [
-            Icon(icon, size: 15, color: const Color(0xFF94A3B8)),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 4,
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            Expanded(
-              flex: 5,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: Text(
-                      display,
-                      style: TextStyle(
-                        color: onTap != null
-                            ? const Color(0xFF0284C7)
-                            : const Color(0xFF0F172A),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.end,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (onCopy != null) ...[
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.copy_rounded,
-                      size: 12,
-                      color: Color(0xFF94A3B8),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

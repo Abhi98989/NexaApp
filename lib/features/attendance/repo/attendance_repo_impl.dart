@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sikshya_nexa/core/database/app_database.dart';
+import 'package:sikshya_nexa/core/network/network_exceptions.dart';
 import 'package:sikshya_nexa/core/storage/local_storage_service.dart';
 import '../model/attendance_assignment_model.dart';
 import '../model/attendance_record_model.dart';
@@ -78,13 +79,17 @@ class AttendanceRepoImpl implements AttendanceRepo {
       // Cache to Drift SQLite safely without failing the network request
       try {
         final seenIds = <String>{};
-        final uniqueCompanions = companions.where((c) => seenIds.add(c.id.value)).toList();
+        final uniqueCompanions = companions
+            .where((c) => seenIds.add(c.id.value))
+            .toList();
         if (uniqueCompanions.isNotEmpty) {
           await _db.clearAssignments();
           await _db.cacheAssignments(uniqueCompanions);
         }
       } catch (cacheErr) {
-        debugPrint("⚠️ [AttendanceRepo] Failed to update local assignments cache: $cacheErr");
+        debugPrint(
+          "⚠️ [AttendanceRepo] Failed to update local assignments cache: $cacheErr",
+        );
       }
 
       return assignments;
@@ -126,7 +131,9 @@ class AttendanceRepoImpl implements AttendanceRepo {
           };
         }
       } catch (cacheReadErr) {
-        debugPrint("⚠️ [AttendanceRepo] Failed to read cached assignments: $cacheReadErr");
+        debugPrint(
+          "⚠️ [AttendanceRepo] Failed to read cached assignments: $cacheReadErr",
+        );
       }
       rethrow;
     }
@@ -177,12 +184,16 @@ class AttendanceRepoImpl implements AttendanceRepo {
           }
           await _db.cacheStudents(companions);
         } catch (cacheErr) {
-          debugPrint("⚠️ [AttendanceRepo] Failed to cache students to Drift SQLite: $cacheErr");
+          debugPrint(
+            "⚠️ [AttendanceRepo] Failed to cache students to Drift SQLite: $cacheErr",
+          );
         }
       }
 
       // If records already exist on server for this session, purge any obsolete pending queue item
-      final serverHasSession = data['sessionId'] != null && students.any((s) => s.status != AttendanceStatus.unmarked);
+      final serverHasSession =
+          data['sessionId'] != null &&
+          students.any((s) => s.status != AttendanceStatus.unmarked);
       if (serverHasSession) {
         try {
           await _db.deleteSubmissionsForSession(
@@ -197,7 +208,8 @@ class AttendanceRepoImpl implements AttendanceRepo {
       } else {
         // If there is an offline submission pending for this session, overlay it so pending marks are visible
         try {
-          final pendingSubmissions = await _db.getPendingAttendanceSubmissions();
+          final pendingSubmissions = await _db
+              .getPendingAttendanceSubmissions();
           final sessionId =
               '${classId}_${sectionId ?? 'all'}_${subjectId ?? 'daily'}_$date';
           final queueItem = pendingSubmissions
@@ -208,7 +220,8 @@ class AttendanceRepoImpl implements AttendanceRepo {
             final List<dynamic> decoded = jsonDecode(queueItem.recordsJson);
             final pendingRecords = decoded
                 .map(
-                  (j) => AttendanceRecordModel.fromJson(j as Map<String, dynamic>),
+                  (j) =>
+                      AttendanceRecordModel.fromJson(j as Map<String, dynamic>),
                 )
                 .toList();
             final Map<String, AttendanceRecordModel> pendingMap = {
@@ -216,8 +229,12 @@ class AttendanceRepoImpl implements AttendanceRepo {
             };
             final mergedStudents = students.map((s) {
               final pending = pendingMap[s.studentId];
-              if (pending != null && pending.status != AttendanceStatus.unmarked) {
-                return s.copyWith(status: pending.status, reason: pending.reason);
+              if (pending != null &&
+                  pending.status != AttendanceStatus.unmarked) {
+                return s.copyWith(
+                  status: pending.status,
+                  reason: pending.reason,
+                );
               }
               return s;
             }).toList();
@@ -230,6 +247,9 @@ class AttendanceRepoImpl implements AttendanceRepo {
 
       return data;
     } catch (e) {
+      if (!NetworkException.isConnectivityError(e)) {
+        rethrow;
+      }
       debugPrint(
         "⚠️ [AttendanceRepo] Failed to fetch online records ($e). Loading cached roster from Drift SQLite.",
       );
@@ -334,16 +354,7 @@ class AttendanceRepoImpl implements AttendanceRepo {
       );
       return serverSessionId;
     } catch (e) {
-      final errStr = e.toString().toLowerCase();
-      final isNetworkError = errStr.contains('socketexception') ||
-          errStr.contains('connection') ||
-          errStr.contains('timeout') ||
-          errStr.contains('network') ||
-          errStr.contains('no internet') ||
-          errStr.contains('failed host lookup') ||
-          errStr.contains('clientexception');
-
-      if (!isNetworkError) {
+      if (!NetworkException.isConnectivityError(e)) {
         debugPrint(
           "❌ [AttendanceRepo] Business/Server error saving attendance ($e). Not queuing offline.",
         );
@@ -379,21 +390,32 @@ class AttendanceRepoImpl implements AttendanceRepo {
     try {
       final data = await _service.fetchTeacherCheckIn();
       try {
-        await LocalStorage().saveData('cached_teacher_checkin_data', jsonEncode(data.toJson()));
+        await LocalStorage().saveData(
+          'cached_teacher_checkin_data',
+          jsonEncode(data.toJson()),
+        );
       } catch (cacheErr) {
-        debugPrint('⚠️ [AttendanceRepo] Failed to cache teacher check-in: $cacheErr');
+        debugPrint(
+          '⚠️ [AttendanceRepo] Failed to cache teacher check-in: $cacheErr',
+        );
       }
       return data;
     } catch (e) {
-      debugPrint('⚠️ [AttendanceRepo] Failed to fetch teacher check-in online: $e. Falling back to local cache.');
+      debugPrint(
+        '⚠️ [AttendanceRepo] Failed to fetch teacher check-in online: $e. Falling back to local cache.',
+      );
       try {
-        final cached = await LocalStorage().getData('cached_teacher_checkin_data');
+        final cached = await LocalStorage().getData(
+          'cached_teacher_checkin_data',
+        );
         if (cached is String && cached.isNotEmpty) {
           final decoded = jsonDecode(cached) as Map<String, dynamic>;
           return TeacherCheckInDataModel.fromJson(decoded);
         }
       } catch (cacheReadErr) {
-        debugPrint('⚠️ [AttendanceRepo] Failed to read cached check-in: $cacheReadErr');
+        debugPrint(
+          '⚠️ [AttendanceRepo] Failed to read cached check-in: $cacheReadErr',
+        );
       }
       rethrow;
     }
