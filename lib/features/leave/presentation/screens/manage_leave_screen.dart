@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/widgets/app_snackbar.dart';
-import '../../../../core/utils/date_formatter.dart';
 import '../../model/leave_model.dart';
 import '../../provider/leave_provider.dart';
 
@@ -47,7 +45,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
         contentPadding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
         actionsPadding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
@@ -91,9 +89,9 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
+                color: AppColors.cream.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,8 +115,10 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.border),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.08),
+                            ),
                           ),
                           child: Text(
                             leave.className!,
@@ -174,69 +174,28 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   color: Colors.black.withValues(alpha: 0.35),
                 ),
                 filled: true,
-                fillColor: const Color(0xFFFAFAFA),
+                fillColor: AppColors.cream.withValues(alpha: 0.4),
                 contentPadding: const EdgeInsets.all(12),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(
                     color: AppColors.deepForest,
                     width: 1.5,
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children:
-                  (isApprove
-                          ? [
-                              'Approved as requested',
-                              'Medical leave granted',
-                              'Complete pending classwork',
-                            ]
-                          : [
-                              'Critical exam scheduled',
-                              'Insufficient reason provided',
-                              'Please contact office',
-                            ])
-                      .map(
-                        (chip) => InkWell(
-                          onTap: () {
-                            remarksController.text = chip;
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Text(
-                              chip,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.deepForest,
-                              ),
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
             ),
           ],
         ),
@@ -264,7 +223,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
             onPressed: () async {
@@ -280,17 +239,20 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   );
 
               if (context.mounted) {
-                if (success) {
-                  AppSnackbar.showSuccess(
-                    context,
-                    'Leave request ${action.toLowerCase()} successfully.',
-                  );
-                } else {
-                  AppSnackbar.showError(
-                    context,
-                    'Failed to update leave request.',
-                  );
-                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'Leave request ${action.toLowerCase()} successfully.'
+                          : 'Failed to update leave request.',
+                    ),
+                    backgroundColor: success
+                        ? (isApprove
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFEF4444))
+                        : Colors.redAccent,
+                  ),
+                );
               }
             },
             child: Text(
@@ -313,7 +275,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
         // Filter & Search Bar
         Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          color: Colors.white,
+          color: AppColors.cream,
           child: Column(
             children: [
               // Search Input
@@ -321,7 +283,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                 height: 42,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: Colors.black.withValues(alpha: 0.08),
                   ),
@@ -385,34 +347,26 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cream,
       appBar: AppBar(
         title: const Text(
           'Class Leave Requests',
           style: TextStyle(
             color: AppColors.deepForest,
             fontWeight: FontWeight.w900,
-            fontSize: 19,
-            letterSpacing: 0,
+            fontSize: 18,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.cream,
         elevation: 0,
-        scrolledUnderElevation: 0,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: AppColors.border),
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: AppColors.deepForest,
+            size: 20,
+          ),
+          onPressed: () => Navigator.pop(context),
         ),
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.deepForest,
-                  size: 18,
-                ),
-                onPressed: () => Navigator.maybePop(context),
-              )
-            : null,
       ),
       body: content,
     );
@@ -422,14 +376,16 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     final isSelected = _filter == filterKey;
     return InkWell(
       onTap: () => setState(() => _filter = filterKey),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.deepForest : Colors.white,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.deepForest : AppColors.border,
+            color: isSelected
+                ? AppColors.deepForest
+                : Colors.black.withValues(alpha: 0.08),
           ),
         ),
         child: Text(
@@ -588,11 +544,20 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: leave.isUrgent ? Colors.amber.shade300 : AppColors.border,
+          color: leave.isUrgent
+              ? Colors.amber.shade300
+              : Colors.black.withValues(alpha: 0.06),
           width: leave.isUrgent ? 1.5 : 1.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -609,7 +574,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   height: 38,
                   decoration: BoxDecoration(
                     color: AppColors.deepForest.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
                     child: Text(
@@ -703,7 +668,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   ),
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: statusColor.withValues(alpha: 0.2),
                     ),
@@ -727,67 +692,53 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
               ],
             ),
             const SizedBox(height: 12),
+
             // Date & Type Chips
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
+                color: AppColors.cream.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_rounded,
-                          size: 15,
-                          color: AppColors.tealDark,
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 13,
+                        color: AppColors.deepForest,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${DateFormat('MMM d').format(leave.startDate)} - ${DateFormat('MMM d, yyyy').format(leave.endDate)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.deepForest,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${DateFormat('dd MMM').format(leave.startDate)} - ${DateFormat('dd MMM yyyy').format(leave.endDate)} (AD)',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.deepForest,
-                                ),
-                              ),
-                              Text(
-                                '${NepaliDateHelper.formatBs(leave.startDate, includeYear: false, appendBs: false)} - ${NepaliDateHelper.formatBs(leave.endDate, includeYear: true, appendBs: true)}',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.tealDark,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                      horizontal: 7,
+                      vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.tealDark.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.06),
+                      ),
                     ),
                     child: Text(
                       '${leave.totalDays} Day${leave.totalDays > 1 ? "s" : ""}',
                       style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.tealDark,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.deepForest,
                       ),
                     ),
                   ),
@@ -835,7 +786,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       icon: const Icon(Icons.close_rounded, size: 16),
@@ -859,7 +810,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       icon: const Icon(Icons.check_rounded, size: 16),
