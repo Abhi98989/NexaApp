@@ -10,7 +10,7 @@ class StudentTimetableService {
   final THttpHelper _httpHelper;
 
   StudentTimetableService({THttpHelper? httpHelper})
-      : _httpHelper = httpHelper ?? THttpHelper();
+    : _httpHelper = httpHelper ?? THttpHelper();
 
   Future<StudentTimetableDataModel> fetchStudentTimetable() async {
     try {
@@ -29,16 +29,21 @@ class StudentTimetableService {
             : map;
 
         try {
-          LocalStorage().saveData('cached_student_timetable', jsonEncode(rawData));
+          LocalStorage().saveData(
+            'cached_student_timetable',
+            jsonEncode(rawData),
+          );
         } catch (_) {}
 
         return StudentTimetableDataModel.fromJson(rawData);
       }
       return const StudentTimetableDataModel();
     } catch (e) {
-      debugPrint('❌ Error fetching student timetable: $e.');
+      debugPrint('Error fetching student timetable: $e.');
       if (NetworkException.isConnectivityError(e)) {
-        final cachedStr = LocalStorage().getDataSync('cached_student_timetable');
+        final cachedStr = LocalStorage().getDataSync(
+          'cached_student_timetable',
+        );
         if (cachedStr is String && cachedStr.isNotEmpty) {
           try {
             final decoded = jsonDecode(cachedStr) as Map<String, dynamic>;

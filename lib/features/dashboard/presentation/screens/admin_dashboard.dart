@@ -21,7 +21,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<NoticeProvider>().fetchNotices();
+      context.read<NoticeProvider>().fetchNotices(isTeacher: true);
       context.read<LeaveProvider>().loadPendingCounts();
       context.read<LibraryProvider>().fetchCatalog(silent: true);
       context.read<StudentProvider>().fetchStudents('ALL');

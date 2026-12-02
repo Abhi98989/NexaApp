@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 
+import '../../../auth/provider/auth_provider.dart';
 import '../../../notice/presentation/widgets/notice_card.dart';
 import '../../../notice/provider/notice_provider.dart';
 
@@ -13,6 +14,8 @@ class SavedNoticesScreen extends StatefulWidget {
 }
 
 class _SavedNoticesScreenState extends State<SavedNoticesScreen> {
+  bool get _isStaffOrAdmin => context.read<AuthProvider>().userRole.isStaffOrAdmin;
+
   @override
   void initState() {
     super.initState();
@@ -21,7 +24,7 @@ class _SavedNoticesScreenState extends State<SavedNoticesScreen> {
       if (provider.notices.isEmpty &&
           !provider.isLoading &&
           !provider.hasFetched) {
-        provider.fetchNotices();
+        provider.fetchNotices(isTeacher: _isStaffOrAdmin);
       }
     });
   }
@@ -140,7 +143,7 @@ class _SavedNoticesScreenState extends State<SavedNoticesScreen> {
 
           return RefreshIndicator(
             color: const Color(0xFF005C4A),
-            onRefresh: () => provider.fetchNotices(),
+            onRefresh: () => provider.fetchNotices(isTeacher: _isStaffOrAdmin),
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               itemCount: savedNotices.length,

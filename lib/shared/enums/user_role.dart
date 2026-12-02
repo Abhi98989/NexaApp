@@ -13,6 +13,9 @@ enum UserRole {
   final String label;
   final IconData icon;
 
+  bool get isStaffOrAdmin =>
+      this != UserRole.student && this != UserRole.parent;
+
   static UserRole fromString(dynamic raw) {
     if (raw == null) return UserRole.student;
     if (raw is UserRole) return raw;
