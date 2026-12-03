@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import '../../app.dart';
 import '../../features/chat/presentation/screens/chat_detail_screen.dart';
 import '../../features/chat/presentation/screens/chat_list_screen.dart';
+import '../../features/chat/provider/chat_provider.dart';
 import '../../features/notification/provider/notification_provider.dart';
 import '../../features/auth/provider/auth_provider.dart';
 import '../../shared/enums/user_role.dart';
@@ -55,6 +56,7 @@ class FCMService {
   static StreamSubscription<String>? _onTokenRefreshSub;
   static OverlayEntry? _activeBannerEntry;
   static Timer? _bannerTimer;
+  static String? activeChatConversationId;
 
   static String _redactToken(String token) =>
       token.length > 8 ? '${token.substring(0, 8)}...' : '***';
@@ -264,6 +266,31 @@ class FCMService {
             "🔇 [FCMService] Suppressed duplicate push arrival: $contentHash",
           );
           return;
+        }
+
+        // Real-time chat sync + suppress noisy popup if user is already viewing this exact chat
+        final isChatNotif =
+            notifType == 'CHAT_MESSAGE' ||
+            notifType == 'CHAT' ||
+            (message.data['screen']?.toString().toLowerCase() == '/chat');
+        final incomingConvId =
+            message.data['conversationId']?.toString() ??
+            message.data['conversation_id']?.toString() ??
+            message.data['related_entity_id']?.toString();
+        if (isChatNotif && navContext != null && navContext.mounted) {
+          try {
+            final chatProv = Provider.of<ChatProvider>(
+              navContext,
+              listen: false,
+            );
+            chatProv.loadChatRooms(silent: true);
+            if (incomingConvId != null &&
+                incomingConvId.isNotEmpty &&
+                activeChatConversationId == incomingConvId) {
+              chatProv.loadMessages(incomingConvId, silent: true);
+              return;
+            }
+          } catch (_) {}
         }
 
         // Sync with in-app NotificationProvider immediately

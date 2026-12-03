@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/fcm_service.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/shimmer_skeleton.dart';
 import '../../../auth/provider/auth_provider.dart';
@@ -37,6 +38,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
+    FCMService.activeChatConversationId = widget.roomId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final chatProv = Provider.of<ChatProvider>(context, listen: false);
@@ -56,6 +58,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   void dispose() {
+    if (FCMService.activeChatConversationId == widget.roomId) {
+      FCMService.activeChatConversationId = null;
+    }
     _pollingTimer?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
