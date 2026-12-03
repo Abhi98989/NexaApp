@@ -6,6 +6,7 @@ import '../database/app_database.dart';
 import '../storage/local_storage_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'app_bootstrapper_service.dart';
+import 'fcm_service.dart';
 import 'fcm_topic_manager.dart';
 
 class SessionCleanupService {
@@ -38,9 +39,9 @@ class SessionCleanupService {
       }
     }
 
-    // Read & clear saved FCM topics BEFORE LocalStorage.clearAll() wipes SharedPreferences,
-    // while keeping the actual Firebase network unsubscriptions non-blocking.
+    // Unregister device token from backend & unsubscribe topics BEFORE clearing tokens
     try {
+      await FCMService.unregisterTokenFromBackend();
       await FCMTopicManager.unsubscribeAllTopics(waitForNetwork: false);
     } catch (e) {
       debugPrint('[SessionCleanupService] FCM cleanup error: $e');

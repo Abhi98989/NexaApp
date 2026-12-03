@@ -24,7 +24,7 @@ class FCMTopicManager {
       final prefs = await SharedPreferences.getInstance();
       final existingTopics = prefs.getStringList(_topicsKey) ?? [];
 
-      final List<String> newTopics = ['all', 'all_users', 'notices'];
+      final List<String> newTopics = ['all'];
 
       if (userId.isNotEmpty) {
         newTopics.add('user_$userId');
@@ -32,12 +32,12 @@ class FCMTopicManager {
 
       final normalizedRole = role.toUpperCase();
       if (normalizedRole.contains('TEACHER') ||
-          normalizedRole.contains('STAFF')) {
+          normalizedRole.contains('STAFF') ||
+          normalizedRole.contains('COORDINATOR')) {
         newTopics.add('teachers');
       } else if (normalizedRole.contains('ADMIN') ||
           normalizedRole.contains('PRINCIPAL')) {
         newTopics.add('school_admins');
-        newTopics.add('admins');
       } else if (normalizedRole.contains('STUDENT')) {
         newTopics.add('students');
       } else if (normalizedRole.contains('PARENT')) {
@@ -45,37 +45,39 @@ class FCMTopicManager {
       }
 
       if (institutionId != null && institutionId.isNotEmpty) {
-        newTopics.add('inst_${institutionId}_all');
         newTopics.add('school_$institutionId');
-        newTopics.add('institution_$institutionId');
-
-        if (normalizedRole.contains('TEACHER') ||
-            normalizedRole.contains('STAFF')) {
-          newTopics.add('inst_${institutionId}_teachers');
-        } else if (normalizedRole.contains('ADMIN') ||
-            normalizedRole.contains('PRINCIPAL')) {
-          newTopics.add('inst_${institutionId}_admins');
-        } else if (normalizedRole.contains('STUDENT')) {
-          newTopics.add('inst_${institutionId}_students');
+        if (normalizedRole.contains('STUDENT')) {
           if (classId != null && classId.isNotEmpty) {
-            newTopics.add('inst_${institutionId}_class_$classId');
             newTopics.add('class_$classId');
           }
           if (sectionId != null && sectionId.isNotEmpty) {
-            newTopics.add('inst_${institutionId}_section_$sectionId');
             newTopics.add('section_$sectionId');
           }
-        } else if (normalizedRole.contains('PARENT')) {
-          newTopics.add('inst_${institutionId}_parents');
         }
       }
 
-      // Save new topics immediately, then sequentially unsubscribe stale topics
+      // Also proactively unsubscribe legacy overlapping alias topics
+      final legacyAliasTopics = <String>{
+        'all_users',
+        'notices',
+        'admins',
+        if (institutionId != null && institutionId.isNotEmpty) ...[
+          'institution_$institutionId',
+          'inst_${institutionId}_all',
+          'inst_${institutionId}_teachers',
+          'inst_${institutionId}_admins',
+          'inst_${institutionId}_students',
+          'inst_${institutionId}_parents',
+        ],
+      };
+
+      // Save new topics immediately, then sequentially unsubscribe stale & legacy topics
       // before subscribing to new ones to avoid racing shared topics.
       final newTopicSet = newTopics.toSet();
-      final staleTopics = existingTopics
-          .where((t) => !newTopicSet.contains(t))
-          .toList();
+      final staleTopics = {
+        ...existingTopics,
+        ...legacyAliasTopics,
+      }.where((t) => !newTopicSet.contains(t)).toList();
       await prefs.setStringList(_topicsKey, newTopics);
 
       unawaited(

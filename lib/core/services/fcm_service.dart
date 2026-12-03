@@ -15,6 +15,7 @@ import '../../features/notification/provider/notification_provider.dart';
 import '../../features/auth/provider/auth_provider.dart';
 import '../../shared/enums/user_role.dart';
 import '../constants/api_endpoints.dart';
+import '../constants/app_colors.dart';
 import '../network/t_http_helper.dart';
 import '../router/app_router.dart';
 import 'fcm_topic_manager.dart';
@@ -38,6 +39,8 @@ class FCMService {
   static StreamSubscription<RemoteMessage>? _onMessageSub;
   static StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
   static StreamSubscription<String>? _onTokenRefreshSub;
+  static OverlayEntry? _activeBannerEntry;
+  static Timer? _bannerTimer;
 
   static String _redactToken(String token) =>
       token.length > 8 ? '${token.substring(0, 8)}...' : '***';
@@ -193,6 +196,29 @@ class FCMService {
             message.data['actor_name']?.toString() ??
             message.data['institution_name']?.toString();
 
+        // Suppress self-notifications (e.g. sender receiving own chat or attendance action)
+        final navContext = appNavigatorKey.currentContext;
+        final senderUserId =
+            message.data['sender_user_id']?.toString() ??
+            message.data['senderUserId']?.toString();
+        if (senderUserId != null &&
+            senderUserId.isNotEmpty &&
+            navContext != null &&
+            navContext.mounted) {
+          try {
+            final currentUid = Provider.of<AuthProvider>(
+              navContext,
+              listen: false,
+            ).currentUserId;
+            if (currentUid != null && currentUid == senderUserId) {
+              debugPrint(
+                "🔇 [FCMService] Suppressed self-notification from $senderUserId",
+              );
+              return;
+            }
+          } catch (_) {}
+        }
+
         // Suppress duplicate push arrivals (e.g. sent to both topic and user id)
         if (FCMTopicManager.isDuplicateNotification(messageId, contentHash)) {
           debugPrint(
@@ -202,7 +228,6 @@ class FCMService {
         }
 
         // Sync with in-app NotificationProvider immediately
-        final navContext = appNavigatorKey.currentContext;
         if (navContext != null && navContext.mounted) {
           try {
             Provider.of<NotificationProvider>(
@@ -263,8 +288,20 @@ class FCMService {
             : null;
 
         if (title.isNotEmpty || body.isNotEmpty) {
+          final collapseTag =
+              message.data['collapse_tag']?.toString() ??
+              'nexa_${contentHash.hashCode & 0x7fffffff}';
+          final deterministicId = collapseTag.hashCode & 0x7fffffff;
+
+          // Show smooth in-app foreground banner
+          _showForegroundBanner(
+            title: title,
+            body: body,
+            data: message.data,
+          );
+
           _localNotifications.show(
-            id: message.hashCode,
+            id: deterministicId,
             title: title,
             body: body,
             notificationDetails: NotificationDetails(
@@ -274,6 +311,7 @@ class FCMService {
                 channelDescription: selectedChannel.description,
                 importance: selectedChannel.importance,
                 priority: Priority.high,
+                tag: collapseTag,
                 icon: '@mipmap/ic_launcher',
                 playSound: selectedChannel.playSound,
                 enableVibration: selectedChannel.enableVibration,
@@ -341,12 +379,9 @@ class FCMService {
         registerTokenWithBackend(newToken);
       });
 
-      // Auto-subscribe to baseline broadcast topics sequentially in background
+      // Auto-subscribe to single baseline broadcast topic
       Future.microtask(() async {
-        const defaultTopics = ['all', 'all_users', 'notices'];
-        for (final topic in defaultTopics) {
-          await subscribeToTopic(topic);
-        }
+        await subscribeToTopic('all');
       });
     } catch (e) {
       _initialized = false;
@@ -646,5 +681,165 @@ class FCMService {
         "⚠️ [FCMService] Failed to register FCM token with backend: $e",
       );
     }
+  }
+
+  /// Unregisters the current device FCM token from the backend on logout
+  /// so previous users never receive pushes on this device.
+  static Future<void> unregisterTokenFromBackend() async {
+    try {
+      final fcmToken = await FirebaseMessaging.instance
+          .getToken()
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
+      if (fcmToken == null || fcmToken.isEmpty) return;
+      await THttpHelper()
+          .delete(
+            '${ApiEndpoints.registerFcmToken}?token=${Uri.encodeQueryComponent(fcmToken)}',
+          )
+          .timeout(const Duration(seconds: 4));
+      debugPrint("🔌 [FCMService] Token unregistered from backend");
+    } catch (e) {
+      debugPrint("⚠️ [FCMService] Non-fatal token unregister error: $e");
+    }
+  }
+
+  static void _dismissForegroundBanner() {
+    _bannerTimer?.cancel();
+    _bannerTimer = null;
+    try {
+      _activeBannerEntry?.remove();
+    } catch (_) {}
+    _activeBannerEntry = null;
+  }
+
+  static void _showForegroundBanner({
+    required String title,
+    required String body,
+    required Map<String, dynamic> data,
+  }) {
+    final overlay = appNavigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+
+    _dismissForegroundBanner();
+
+    final entry = OverlayEntry(
+      builder: (ctx) => _ForegroundPushBanner(
+        title: title,
+        body: body,
+        onTap: () {
+          _dismissForegroundBanner();
+          handleNotificationNavigation(data);
+        },
+        onDismiss: _dismissForegroundBanner,
+      ),
+    );
+
+    _activeBannerEntry = entry;
+    overlay.insert(entry);
+    _bannerTimer = Timer(const Duration(seconds: 4), _dismissForegroundBanner);
+  }
+}
+
+class _ForegroundPushBanner extends StatelessWidget {
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+  final VoidCallback onDismiss;
+
+  const _ForegroundPushBanner({
+    required this.title,
+    required this.body,
+    required this.onTap,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+    return Positioned(
+      top: topInset + 8,
+      left: 12,
+      right: 12,
+      child: Dismissible(
+        key: ValueKey('fg_banner_${title}_$body'),
+        direction: DismissDirection.up,
+        onDismissed: (_) => onDismiss(),
+        child: Material(
+          color: AppColors.white,
+          elevation: 6,
+          shadowColor: Colors.black.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.deepForest.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.deepForest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.notifications_active_outlined,
+                      color: AppColors.white,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.deepForest,
+                          ),
+                        ),
+                        if (body.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 16,
+                      color: AppColors.textMuted,
+                    ),
+                    onPressed: onDismiss,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
