@@ -260,7 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         ProfilePillBadge(
-          label: _provider.role.label,
+          label: context.watch<AuthProvider>().displayPosition,
           icon: _provider.role.icon,
           color: AppColors.deepForest,
           backgroundColor: AppColors.deepForest.withValues(alpha: 0.08),
@@ -312,10 +312,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               .join()
         : 'U';
 
+    final authPosition = context.watch<AuthProvider>().displayPosition;
+    final rawDesignation = profile.designation?.trim();
+    final rawTitle = profile.title?.trim();
     final designation =
-        profile.designation ??
-        profile.title ??
-        (profile.role == UserRole.teacher ? 'Teacher' : profile.role.label);
+        (rawDesignation != null &&
+            rawDesignation.isNotEmpty &&
+            rawDesignation.toLowerCase() != 'teacher')
+        ? rawDesignation
+        : (rawTitle != null &&
+              rawTitle.isNotEmpty &&
+              rawTitle.toLowerCase() != 'teacher')
+        ? rawTitle
+        : authPosition;
 
     final department = profile.department ?? 'Academic';
     final hasEmail = profile.email.isNotEmpty;

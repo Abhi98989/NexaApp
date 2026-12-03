@@ -213,19 +213,43 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen>
             fontSize: 17,
           ),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.deepForest,
-          unselectedLabelColor: AppColors.textMuted,
-          indicatorColor: AppColors.deepForest,
-          labelStyle: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(50),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                indicator: BoxDecoration(
+                  color: AppColors.deepForest,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                labelColor: AppColors.white,
+                unselectedLabelColor: AppColors.deepForest,
+                labelStyle: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                tabs: const [
+                  Tab(text: 'Teacher Attendance'),
+                  Tab(text: 'Student Attendance'),
+                ],
+              ),
+            ),
           ),
-          tabs: const [
-            Tab(text: 'Teacher Attendance'),
-            Tab(text: 'Student Register'),
-          ],
         ),
       ),
       body: Column(

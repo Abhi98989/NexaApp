@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/enums/user_role.dart';
+import '../../../../core/constants/app_permissions.dart';
 import '../../../auth/provider/auth_provider.dart';
 import '../../model/leave_model.dart';
 import '../../provider/leave_provider.dart';
@@ -19,12 +19,12 @@ class ManageLeaveScreen extends StatefulWidget {
 class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     with AutomaticKeepAliveClientMixin {
   String _filter = 'ALL'; // ALL, PENDING, APPROVED, REJECTED
-  String _applicantType = 'all'; // all, staff, student (Admin only)
+  String _applicantType = 'all'; // all, staff, student (Admin / Leadership)
   String _searchQuery = '';
 
   bool _isAdminRole(BuildContext context, {bool listen = false}) {
-    final role = Provider.of<AuthProvider>(context, listen: listen).userRole;
-    return role == UserRole.schoolAdmin || role == UserRole.superAdmin;
+    final auth = Provider.of<AuthProvider>(context, listen: listen);
+    return auth.hasPermission(AppPermissions.leaveReviewAll);
   }
 
   @override

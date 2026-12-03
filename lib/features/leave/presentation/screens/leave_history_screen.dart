@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_permissions.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../shared/enums/user_role.dart';
@@ -37,10 +38,15 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen>
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = context.read<AuthProvider>();
       final provider = context.read<LeaveProvider>();
       provider.loadLeaves(isStudent);
       if (!isStudent && isTeacher) {
-        provider.loadClassStudentLeaves();
+        if (auth.hasPermission(AppPermissions.leaveReviewAll)) {
+          provider.loadAdminLeaves();
+        } else {
+          provider.loadClassStudentLeaves();
+        }
       }
     });
   }
@@ -134,7 +140,12 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen>
                         ),
                         Expanded(
                           child: _buildLeaveSegmentButton(
-                            title: 'Class Students',
+                            title:
+                                context.watch<AuthProvider>().hasPermission(
+                                  AppPermissions.leaveReviewAll,
+                                )
+                                ? 'Manage Leaves'
+                                : 'Class Students',
                             badgeCount: provider.pendingClassCount,
                             isSelected: _tabController!.index == 1,
                             onTap: () {

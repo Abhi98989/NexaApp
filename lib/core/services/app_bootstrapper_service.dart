@@ -79,7 +79,11 @@ class AppBootstrapperService {
     );
 
     // 2. Queue role-targeted high-priority dashboard data
-    if (role == 'TEACHER' || role == 'HEAD_TEACHER') {
+    if (role == 'TEACHER' ||
+        role == 'HEAD_TEACHER' ||
+        role == 'COORDINATOR' ||
+        role == 'PRINCIPAL' ||
+        role == 'VICE_PRINCIPAL') {
       statusNotifier.value = 'Loading your schedule & classes...';
       priorityTasks.add(
         _safeRun(

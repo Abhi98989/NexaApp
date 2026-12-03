@@ -67,6 +67,44 @@ class AuthProvider extends ChangeNotifier {
   String? get institutionId => _currentUser?.institution?.institutionId;
   String? get institutionName => _currentUser?.institution?.institutionName;
 
+  /// Human-readable post/position (e.g. Principal, Vice Principal, Head Teacher, Teacher).
+  String get displayPosition {
+    final code = (roleCode ?? '').toUpperCase().trim();
+    switch (code) {
+      case 'PRINCIPAL':
+        return 'Principal';
+      case 'VICE_PRINCIPAL':
+        return 'Vice Principal';
+      case 'HEAD_TEACHER':
+        return 'Head Teacher';
+      case 'COORDINATOR':
+        return 'Coordinator';
+      case 'SCHOOL_ADMIN':
+      case 'ADMIN':
+        return 'School Admin';
+      case 'SUPER_ADMIN':
+      case 'PLATFORM_USER':
+        return 'Super Admin';
+      case 'ACCOUNTANT':
+        return 'Accountant';
+      case 'LIBRARIAN':
+        return 'Librarian';
+      case 'RECEPTIONIST':
+        return 'Receptionist';
+      case 'TEACHER':
+        return 'Teacher';
+      default:
+        final name = _currentUser?.institution?.roleName?.trim();
+        if (name != null &&
+            name.isNotEmpty &&
+            name.toUpperCase() != 'INSTITUTION_USER' &&
+            name.toUpperCase() != 'USER') {
+          return name;
+        }
+        return userRole.label;
+    }
+  }
+
   /// Effective permission set: server-supplied permissions take precedence,
   /// with role defaults as seamless fallback for cached sessions.
   Set<String> get permissions {

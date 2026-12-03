@@ -520,7 +520,9 @@ class MoreOptionsListView extends StatelessWidget {
           _buildItem(
             context,
             icon: Icons.groups_outlined,
-            title: 'My Students Directory',
+            title: auth.hasPermission(AppPermissions.studentsManage)
+                ? 'All Students Directory'
+                : 'My Students Directory',
             onTap: () => _navigate(
               context,
               () => Navigator.pushNamed(context, AppRouter.teacherStudents),

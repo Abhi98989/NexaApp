@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_permissions.dart';
 import '../../../../core/services/app_bootstrapper_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../widgets/dashboard_widgets.dart';
+import '../../../auth/provider/auth_provider.dart';
 import '../../../profile/provider/profile_provider.dart';
 import '../../../homework/provider/homework_provider.dart';
 import '../../../attendance/provider/attendance_provider.dart';
@@ -89,12 +91,16 @@ class _TeacherDashboardState extends State<TeacherDashboard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final auth = context.watch<AuthProvider>();
     final profile = context.watch<ProfileProvider>().profile;
     final leaveProvider = context.watch<LeaveProvider>();
     final teacherName = profile?.fullName.isNotEmpty == true
         ? profile!.fullName
         : 'Teacher';
     final greetingTitle = '${_getTimeGreeting()}, $teacherName';
+    final canViewTeachers = auth.hasPermission(AppPermissions.teachersView);
+    final canManageAtt = auth.hasPermission(AppPermissions.attendanceManage);
+    final hasLeadershipTools = canViewTeachers || canManageAtt;
 
     return RefreshIndicator(
       onRefresh: _fetchDashboardData,
@@ -107,8 +113,87 @@ class _TeacherDashboardState extends State<TeacherDashboard>
           children: [
             DashboardGreeting(
               title: greetingTitle,
-              subtitle: "Today's schedule & class progress",
+              subtitle: hasLeadershipTools
+                  ? '${auth.displayPosition} • Schedule & campus oversight'
+                  : "Today's schedule & class progress",
             ),
+            if (hasLeadershipTools) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.deepForest.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            auth.displayPosition.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.deepForest,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Leadership Controls',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.deepForest,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (canViewTeachers)
+                          Expanded(
+                            child: _LeadershipActionChip(
+                              icon: Icons.badge_outlined,
+                              label: 'Teachers & Staff',
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRouter.adminTeachers,
+                              ),
+                            ),
+                          ),
+                        if (canViewTeachers && canManageAtt)
+                          const SizedBox(width: 8),
+                        if (canManageAtt)
+                          Expanded(
+                            child: _LeadershipActionChip(
+                              icon: Icons.fact_check_outlined,
+                              label: 'Campus Attendance',
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRouter.adminAttendance,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (leaveProvider.pendingClassCount > 0) ...[
               const SizedBox(height: 8),
               Material(
@@ -404,7 +489,7 @@ class _AttendanceCard extends StatelessWidget {
           else
             Row(
               children: [
-                _MiniRing(percentage: total > 0 ? percentage : 1.0),
+                _MiniRing(percentage: total > 0 ? percentage : 0.0),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -1514,6 +1599,56 @@ class _ClassProgressCard extends StatelessWidget {
             ],
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _LeadershipActionChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _LeadershipActionChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.cream,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: AppColors.deepForest),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.deepForest,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

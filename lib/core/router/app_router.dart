@@ -144,9 +144,9 @@ class AppRouter {
   };
 
   static const Map<String, Set<UserRole>> _routeRoleGuards = {
-    adminTeachers: _adminOnlyRoles,
-    adminTeacherProfile: _adminOnlyRoles,
-    adminAttendance: _adminOnlyRoles,
+    adminTeachers: _adminTeacherRoles,
+    adminTeacherProfile: _adminTeacherRoles,
+    adminAttendance: _adminTeacherRoles,
     smsGatewayRelay: _adminOnlyRoles,
     manageLeave: _adminTeacherRoles,
     createHomework: _adminTeacherRoles,
