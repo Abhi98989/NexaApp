@@ -232,7 +232,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const AdminDashboard(),
         const StudentListScreen(),
         const NoticeHomeScreen(),
-        const ManageLeaveScreen(),
+        const ManageLeaveScreen(isEmbedded: true),
         const MoreScreen(),
       ];
     }
@@ -341,12 +341,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     },
                   ),
                   const SizedBox(width: 4),
-                  Consumer<ProfileProvider>(
-                    builder: (context, profileProvider, _) {
+                  Consumer2<ProfileProvider, AuthProvider>(
+                    builder: (context, profileProvider, authProvider, _) {
                       final profile = profileProvider.profile;
-                      final avatarUrl = profile?.avatarUrl;
-                      final initials = profile?.fullName.isNotEmpty == true
+                      final rawAvatar =
+                          (profile?.avatarUrl?.trim().isNotEmpty == true)
+                          ? profile!.avatarUrl
+                          : authProvider.currentUser?.avatarUrl;
+                      final displayName =
+                          profile?.fullName.isNotEmpty == true
                           ? profile!.fullName
+                          : (authProvider.currentUser?.fullName ?? '');
+                      final initials = displayName.isNotEmpty
+                          ? displayName
                                 .trim()
                                 .split(' ')
                                 .map((e) => e.isNotEmpty ? e[0] : '')
@@ -358,7 +365,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onTap: () =>
                             Navigator.pushNamed(context, AppRouter.profile),
                         child: AppAvatar(
-                          imageUrl: avatarUrl,
+                          imageUrl: rawAvatar,
                           fallbackText: initials.isNotEmpty ? initials : 'U',
                           radius: 18,
                           fontSize: 13,

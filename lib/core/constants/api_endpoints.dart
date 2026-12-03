@@ -90,6 +90,9 @@ class ApiEndpoints {
   static const adminDashboard = '/school-admin/dashboard';
   static const adminStudents = '/school-admin/students';
   static const adminTeachers = '/school-admin/teachers';
+  static String adminTeacherDetail(String id) => '/school-admin/teachers/$id';
+  static const adminTeacherAttendance = '/school-admin/teachers/attendance';
+  static const adminAttendanceFilters = '/school-admin/attendance/filters';
   static const adminTimetable = '/school-admin/timetable';
   static const adminAssignments = '/school-admin/assignments';
   static String adminAssignmentDetail(String id) =>

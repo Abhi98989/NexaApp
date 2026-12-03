@@ -272,6 +272,60 @@ class LeaveRepository {
     }
   }
 
+  // 10. Admin Fetch All School Leaves (Staff + Students) with Stats
+  Future<Map<String, dynamic>> fetchAdminLeaves({
+    String type = 'all',
+    String status = 'ALL',
+    String search = '',
+  }) async {
+    try {
+      final params = <String>['type=$type', 'status=$status'];
+      if (search.trim().isNotEmpty) {
+        params.add('search=${Uri.encodeQueryComponent(search.trim())}');
+      }
+      final response = await _httpHelper.get(
+        '${ApiEndpoints.adminLeave}?${params.join('&')}',
+      );
+      if (response.isSuccess && response.data is Map) {
+        final resData = response.data as Map;
+        final rawList = resData['data'] is List ? resData['data'] as List : [];
+        final leaves = rawList
+            .map((e) => LeaveModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+        final stats = resData['stats'] is Map
+            ? Map<String, dynamic>.from(resData['stats'] as Map)
+            : <String, dynamic>{};
+        return {'leaves': leaves, 'stats': stats};
+      }
+      return {'leaves': <LeaveModel>[], 'stats': <String, dynamic>{}};
+    } catch (e) {
+      debugPrint('Error in fetchAdminLeaves: $e');
+      return {'leaves': <LeaveModel>[], 'stats': <String, dynamic>{}};
+    }
+  }
+
+  // 11. Admin Review Any Leave (Staff or Student)
+  Future<bool> reviewAdminLeave({
+    required String leaveId,
+    required String status,
+    String? remarks,
+  }) async {
+    try {
+      final response = await _httpHelper.post(
+        ApiEndpoints.adminLeave,
+        data: {
+          'leaveId': leaveId,
+          'status': status,
+          if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
+        },
+      );
+      return response.isSuccess;
+    } catch (e) {
+      debugPrint('Error in reviewAdminLeave: $e');
+      return false;
+    }
+  }
+
   // Backward compatibility alias
   Future<bool> cancelStudentLeave(String leaveId) => cancelLeave(leaveId, true);
 }

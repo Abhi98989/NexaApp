@@ -6,6 +6,7 @@ class InstitutionModel {
   final String? institutionName;
   final String? roleCode;
   final String? roleName;
+  final List<String> permissions;
 
   InstitutionModel({
     this.membershipId,
@@ -13,9 +14,15 @@ class InstitutionModel {
     this.institutionName,
     this.roleCode,
     this.roleName,
+    this.permissions = const [],
   });
 
   factory InstitutionModel.fromJson(Map<String, dynamic> json) {
+    final rawPerms = json['permissions'];
+    final parsedPerms = rawPerms is List
+        ? rawPerms.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+
     return InstitutionModel(
       membershipId:
           json['membershipId']?.toString() ?? json['membership_id']?.toString(),
@@ -27,6 +34,7 @@ class InstitutionModel {
           json['institution_name']?.toString(),
       roleCode: json['roleCode']?.toString() ?? json['role_code']?.toString(),
       roleName: json['roleName']?.toString() ?? json['role_name']?.toString(),
+      permissions: parsedPerms,
     );
   }
 
@@ -37,6 +45,7 @@ class InstitutionModel {
       'institutionName': institutionName,
       'roleCode': roleCode,
       'roleName': roleName,
+      'permissions': permissions,
     };
   }
 }
@@ -51,6 +60,7 @@ class UserModel {
   final String? avatarUrl;
   final String? status;
   final InstitutionModel? institution;
+  final List<String> permissions;
 
   UserModel({
     required this.id,
@@ -62,12 +72,21 @@ class UserModel {
     this.avatarUrl,
     this.status,
     this.institution,
+    this.permissions = const [],
   });
 
   UserRole get role =>
       UserRole.fromString(institution?.roleCode ?? accountType);
 
+  List<String> get effectivePermissions =>
+      permissions.isNotEmpty ? permissions : (institution?.permissions ?? const []);
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rawPerms = json['permissions'];
+    final parsedPerms = rawPerms is List
+        ? rawPerms.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+
     return UserModel(
       id: (json['id'] ?? json['userId'] ?? json['user_id'] ?? '').toString(),
       username: (json['username'] ?? json['email'] ?? '').toString(),
@@ -89,6 +108,7 @@ class UserModel {
               json['institution'] as Map<String, dynamic>,
             )
           : null,
+      permissions: parsedPerms,
     );
   }
 
@@ -103,6 +123,7 @@ class UserModel {
       'avatar_url': avatarUrl,
       'status': status,
       'institution': institution?.toJson(),
+      'permissions': effectivePermissions,
     };
   }
 }

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/enums/user_role.dart';
+import '../../../auth/provider/auth_provider.dart';
 import '../../model/leave_model.dart';
 import '../../provider/leave_provider.dart';
 
@@ -17,7 +19,13 @@ class ManageLeaveScreen extends StatefulWidget {
 class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     with AutomaticKeepAliveClientMixin {
   String _filter = 'ALL'; // ALL, PENDING, APPROVED, REJECTED
+  String _applicantType = 'all'; // all, staff, student (Admin only)
   String _searchQuery = '';
+
+  bool _isAdminRole(BuildContext context, {bool listen = false}) {
+    final role = Provider.of<AuthProvider>(context, listen: listen).userRole;
+    return role == UserRole.schoolAdmin || role == UserRole.superAdmin;
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -27,7 +35,9 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<LeaveProvider>();
-      if (provider.classStudentLeaves.isEmpty) {
+      if (_isAdminRole(context)) {
+        provider.loadAdminLeaves(type: _applicantType);
+      } else if (provider.classStudentLeaves.isEmpty) {
         provider.loadClassStudentLeaves();
       }
     });
@@ -228,15 +238,23 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
             ),
             onPressed: () async {
               Navigator.pop(ctx);
-              final success = await context
-                  .read<LeaveProvider>()
-                  .reviewStudentLeave(
-                    leaveId: leave.id,
-                    status: action,
-                    remarks: remarksController.text.trim().isNotEmpty
-                        ? remarksController.text.trim()
-                        : null,
-                  );
+              final isAdmin = _isAdminRole(context);
+              final remarks = remarksController.text.trim().isNotEmpty
+                  ? remarksController.text.trim()
+                  : null;
+              final leaveProvider = context.read<LeaveProvider>();
+              final success = isAdmin
+                  ? await leaveProvider.reviewAdminLeave(
+                      leaveId: leave.id,
+                      status: action,
+                      remarks: remarks,
+                      currentType: _applicantType,
+                    )
+                  : await leaveProvider.reviewStudentLeave(
+                      leaveId: leave.id,
+                      status: action,
+                      remarks: remarks,
+                    );
 
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -269,6 +287,16 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final provider = context.watch<LeaveProvider>();
+    final isAdmin = _isAdminRole(context, listen: true);
+    final activeLeaves = isAdmin
+        ? provider.adminLeaves
+        : provider.classStudentLeaves;
+    final isLoading = isAdmin
+        ? provider.isLoadingAdminLeaves
+        : provider.isLoadingClassStudents;
+    final pendingCount = activeLeaves
+        .where((l) => l.status == 'PENDING')
+        .length;
 
     final content = Column(
       children: [
@@ -292,7 +320,9 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   onChanged: (val) => setState(() => _searchQuery = val),
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
-                    hintText: 'Search student name, roll, or class...',
+                    hintText: isAdmin
+                        ? 'Search teacher, student, class, or reason...'
+                        : 'Search student name, roll, or class...',
                     hintStyle: TextStyle(
                       fontSize: 12,
                       color: Colors.black.withValues(alpha: 0.35),
@@ -307,6 +337,30 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   ),
                 ),
               ),
+              if (isAdmin) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _buildApplicantTypeChip(
+                      'all',
+                      'All',
+                      provider,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildApplicantTypeChip(
+                      'staff',
+                      'Teachers (${provider.adminStats['staffPending'] ?? 0})',
+                      provider,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildApplicantTypeChip(
+                      'student',
+                      'Students (${provider.adminStats['studentPending'] ?? 0})',
+                      provider,
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 10),
 
               // Filter Chips
@@ -316,10 +370,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   children: [
                     _buildFilterChip('ALL', 'All'),
                     const SizedBox(width: 8),
-                    _buildFilterChip(
-                      'PENDING',
-                      'Pending (${provider.classStudentLeaves.where((l) => l.status == 'PENDING').length})',
-                    ),
+                    _buildFilterChip('PENDING', 'Pending ($pendingCount)'),
                     const SizedBox(width: 8),
                     _buildFilterChip('APPROVED', 'Approved'),
                     const SizedBox(width: 8),
@@ -333,11 +384,11 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
 
         // List View
         Expanded(
-          child: provider.isLoadingClassStudents
+          child: isLoading && activeLeaves.isEmpty
               ? const Center(
                   child: CircularProgressIndicator(color: AppColors.deepForest),
                 )
-              : _buildLeavesList(provider),
+              : _buildLeavesList(provider, isAdmin: isAdmin),
         ),
       ],
     );
@@ -349,9 +400,9 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
-        title: const Text(
-          'Class Leave Requests',
-          style: TextStyle(
+        title: Text(
+          isAdmin ? 'Leave Management' : 'Class Leave Requests',
+          style: const TextStyle(
             color: AppColors.deepForest,
             fontWeight: FontWeight.w900,
             fontSize: 18,
@@ -369,6 +420,45 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
         ),
       ),
       body: content,
+    );
+  }
+
+  Widget _buildApplicantTypeChip(
+    String typeKey,
+    String label,
+    LeaveProvider provider,
+  ) {
+    final isSelected = _applicantType == typeKey;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          if (_applicantType == typeKey) return;
+          setState(() => _applicantType = typeKey);
+          provider.loadAdminLeaves(type: typeKey);
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.tealDark : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? AppColors.tealDark : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: isSelected ? Colors.white : AppColors.deepForest,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -400,8 +490,12 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
     );
   }
 
-  Widget _buildLeavesList(LeaveProvider provider) {
-    if (!provider.isClassTeacher && provider.classStudentLeaves.isEmpty) {
+  Widget _buildLeavesList(LeaveProvider provider, {required bool isAdmin}) {
+    final sourceLeaves = isAdmin
+        ? provider.adminLeaves
+        : provider.classStudentLeaves;
+
+    if (!isAdmin && !provider.isClassTeacher && sourceLeaves.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32.0),
@@ -445,7 +539,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
       );
     }
 
-    final filteredList = provider.classStudentLeaves.where((leave) {
+    final filteredList = sourceLeaves.where((leave) {
       if (_filter != 'ALL' && leave.status != _filter) return false;
       if (_searchQuery.trim().isNotEmpty) {
         final query = _searchQuery.toLowerCase();
@@ -453,21 +547,27 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
             leave.applicantName?.toLowerCase().contains(query) ?? false;
         final matchClass =
             leave.className?.toLowerCase().contains(query) ?? false;
+        final matchDept =
+            leave.department?.toLowerCase().contains(query) ?? false;
         final matchReason = leave.reason.toLowerCase().contains(query);
         final matchType = leave.leaveType.toLowerCase().contains(query);
-        return matchName || matchClass || matchReason || matchType;
+        return matchName || matchClass || matchDept || matchReason || matchType;
       }
       return true;
     }).toList();
 
     if (filteredList.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
+      return RefreshIndicator(
+        color: AppColors.deepForest,
+        onRefresh: () => isAdmin
+            ? provider.loadAdminLeaves(type: _applicantType)
+            : provider.loadClassStudentLeaves(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 100),
+            Center(
+              child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.04),
@@ -479,8 +579,10 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   color: Colors.black.withValues(alpha: 0.3),
                 ),
               ),
-              const SizedBox(height: 12),
-              const Text(
+            ),
+            const SizedBox(height: 12),
+            const Center(
+              child: Text(
                 'No Requests in this Filter',
                 style: TextStyle(
                   fontSize: 14,
@@ -488,23 +590,29 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                   color: AppColors.deepForest,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'All student leave requests have been reviewed.',
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                isAdmin
+                    ? 'All leave requests have been reviewed.'
+                    : 'All student leave requests have been reviewed.',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.black.withValues(alpha: 0.4),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
 
     return RefreshIndicator(
       color: AppColors.deepForest,
-      onRefresh: () => provider.loadClassStudentLeaves(),
+      onRefresh: () => isAdmin
+          ? provider.loadAdminLeaves(type: _applicantType)
+          : provider.loadClassStudentLeaves(),
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
         itemCount: filteredList.length,
@@ -636,23 +744,67 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          if (leave.className != null)
-                            Text(
-                              leave.className!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black.withValues(alpha: 0.55),
+                          if (leave.isStaff) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              margin: const EdgeInsets.only(right: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.tealDark.withValues(
+                                  alpha: 0.1,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text(
+                                'STAFF',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.tealDark,
+                                ),
                               ),
                             ),
-                          if (leave.rollNumber != null) ...[
-                            Text(
-                              ' • Roll ${leave.rollNumber}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.black.withValues(alpha: 0.45),
+                            Flexible(
+                              child: Text(
+                                [
+                                  if (leave.designation != null)
+                                    leave.designation!,
+                                  if (leave.department != null)
+                                    leave.department!,
+                                  if (leave.employeeCode != null)
+                                    '#${leave.employeeCode}',
+                                ].join(' • '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                ),
                               ),
                             ),
+                          ] else ...[
+                            if (leave.className != null)
+                              Text(
+                                leave.sectionName != null
+                                    ? '${leave.className} - ${leave.sectionName}'
+                                    : leave.className!,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                ),
+                              ),
+                            if (leave.rollNumber != null)
+                              Text(
+                                ' • Roll ${leave.rollNumber}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                ),
+                              ),
                           ],
                         ],
                       ),

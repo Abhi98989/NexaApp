@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app.dart';
+import '../constants/app_permissions.dart';
 import '../../shared/enums/user_role.dart';
 import '../../features/auth/provider/auth_provider.dart';
 import '../../features/auth/presentation/screens/explore_screen.dart';
@@ -50,6 +51,12 @@ import '../../features/meetings/presentation/screens/meetings_list_screen.dart';
 
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/register_school_screen.dart';
+import '../../features/admin/teachers/model/admin_teacher_model.dart';
+import '../../features/admin/teachers/screens/admin_teachers_screen.dart';
+import '../../features/admin/teachers/screens/admin_teacher_profile_screen.dart';
+import '../../features/admin/attendance/screens/admin_attendance_screen.dart';
+import '../../features/admin/sms/screens/sms_gateway_relay_screen.dart';
+import '../../features/notice/model/notice_model.dart';
 
 class AppRouter {
   static const splash = '/';
@@ -97,6 +104,10 @@ class AppRouter {
   static const library = '/library';
   static const meetings = '/meetings';
   static const studyPlanner = '/study-planner';
+  static const adminTeachers = '/admin/teachers';
+  static const adminTeacherProfile = '/admin/teacher-profile';
+  static const adminAttendance = '/admin/attendance';
+  static const smsGatewayRelay = '/admin/sms-gateway-relay';
 
   static const Set<String> _publicRoutes = {
     splash,
@@ -106,6 +117,11 @@ class AppRouter {
     signup,
     registerSchool,
     forgotPassword,
+  };
+
+  static const Set<UserRole> _adminOnlyRoles = {
+    UserRole.superAdmin,
+    UserRole.schoolAdmin,
   };
 
   static const Set<UserRole> _adminTeacherRoles = {
@@ -128,6 +144,10 @@ class AppRouter {
   };
 
   static const Map<String, Set<UserRole>> _routeRoleGuards = {
+    adminTeachers: _adminOnlyRoles,
+    adminTeacherProfile: _adminOnlyRoles,
+    adminAttendance: _adminOnlyRoles,
+    smsGatewayRelay: _adminOnlyRoles,
     manageLeave: _adminTeacherRoles,
     createHomework: _adminTeacherRoles,
     teacherTimetable: _adminTeacherRoles,
@@ -142,7 +162,6 @@ class AppRouter {
     homework: _staffRoles,
     studentFees: _studentParentRoles,
     studentTimetable: _studentParentRoles,
-    studyPlanner: _studentParentRoles,
     studentProgress: _studentParentRoles,
     studentAssignments: _studentParentRoles,
     studentAttendance: _studentParentRoles,
@@ -150,10 +169,26 @@ class AppRouter {
     studentTeachers: _studentParentRoles,
   };
 
+  static const Map<String, String> _routePermissionGuards = {
+    adminTeachers: AppPermissions.teachersView,
+    adminTeacherProfile: AppPermissions.teachersView,
+    adminAttendance: AppPermissions.attendanceView,
+    smsGatewayRelay: AppPermissions.smsRelay,
+  };
+
   static bool _isRouteAllowedForRole(String? routeName, UserRole role) {
     final allowedRoles = _routeRoleGuards[routeName];
     if (allowedRoles == null) return true;
     return allowedRoles.contains(role);
+  }
+
+  static bool _isRouteAllowedForPermissions(
+    String? routeName,
+    AuthProvider authProvider,
+  ) {
+    final requiredPerm = _routePermissionGuards[routeName];
+    if (requiredPerm == null) return true;
+    return authProvider.hasPermission(requiredPerm);
   }
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -171,7 +206,8 @@ class AppRouter {
               settings: const RouteSettings(name: login),
             );
           }
-          if (!_isRouteAllowedForRole(settings.name, authProvider.userRole)) {
+          if (!_isRouteAllowedForRole(settings.name, authProvider.userRole) ||
+              !_isRouteAllowedForPermissions(settings.name, authProvider)) {
             return MaterialPageRoute(
               builder: (_) => const DashboardScreen(),
               settings: const RouteSettings(name: dashboard),
@@ -407,9 +443,10 @@ class AppRouter {
           settings: settings,
         );
       case noticeDetails:
-        final nId = settings.arguments is String
-            ? settings.arguments as String
-            : '';
+        final args = settings.arguments;
+        final nId = args is String
+            ? args
+            : (args is NoticeModel ? args.id : '');
         return MaterialPageRoute(
           builder: (_) => NoticeDetailsScreen(noticeId: nId),
           settings: settings,
@@ -463,6 +500,42 @@ class AppRouter {
             userId: args['userId']?.toString() ?? '',
             canSchedule: args['canSchedule'] == true,
           ),
+          settings: settings,
+        );
+      case adminTeachers:
+        return MaterialPageRoute(
+          builder: (_) => const AdminTeachersScreen(),
+          settings: settings,
+        );
+      case adminTeacherProfile:
+        final arg = settings.arguments;
+        if (arg is AdminTeacherSummary) {
+          return MaterialPageRoute(
+            builder: (_) => AdminTeacherProfileScreen(
+              teacherId: arg.userId,
+              initialSummary: arg,
+            ),
+            settings: settings,
+          );
+        }
+        if (arg is String && arg.isNotEmpty) {
+          return MaterialPageRoute(
+            builder: (_) => AdminTeacherProfileScreen(teacherId: arg),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(builder: (_) => const AdminTeachersScreen());
+      case adminAttendance:
+        final initialTab = settings.arguments is int
+            ? settings.arguments as int
+            : 0;
+        return MaterialPageRoute(
+          builder: (_) => AdminAttendanceScreen(initialTab: initialTab),
+          settings: settings,
+        );
+      case smsGatewayRelay:
+        return MaterialPageRoute(
+          builder: (_) => const SmsGatewayRelayScreen(),
           settings: settings,
         );
       default:

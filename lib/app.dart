@@ -32,6 +32,8 @@ import 'features/resources/provider/resource_provider.dart';
 import 'features/academic_progress/provider/student_progress_provider.dart';
 import 'features/study_planner/provider/study_planner_provider.dart';
 import 'features/admin/sms/provider/sms_gateway_relay_provider.dart';
+import 'features/admin/teachers/provider/admin_teacher_provider.dart';
+import 'features/admin/attendance/provider/admin_attendance_provider.dart';
 import 'core/services/network_connectivity_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -72,6 +74,8 @@ class NexaEduApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => StudyPlannerProvider()),
         ChangeNotifierProvider(create: (_) => NetworkConnectivityProvider()),
         ChangeNotifierProvider(create: (_) => SmsGatewayRelayProvider()),
+        ChangeNotifierProvider(create: (_) => AdminTeacherProvider()),
+        ChangeNotifierProvider(create: (_) => AdminAttendanceProvider()),
       ],
       child: MaterialApp(
         navigatorKey: appNavigatorKey,

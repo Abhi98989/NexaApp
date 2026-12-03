@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_permissions.dart';
 import '../../../../core/widgets/app_image.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../shared/enums/user_role.dart';
 import '../../../auth/provider/auth_provider.dart';
 import '../../../profile/provider/profile_provider.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
+import '../../../chat/presentation/screens/chat_list_screen.dart';
 import '../../../feedback/presentation/screens/feedback_list_screen.dart';
 import '../../../leave/presentation/screens/leave_history_screen.dart';
 import '../../../meetings/presentation/screens/meetings_list_screen.dart';
 import '../../../resources/presentaion/screens/resources_screen.dart';
-import '../../../admin/sms/screens/sms_gateway_relay_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -305,7 +306,157 @@ class MoreOptionsListView extends StatelessWidget {
           //     ),
           //   ),
           // ),
-        ] else if (isTeacher || isAdmin) ...[
+        ] else if (isAdmin) ...[
+          if (auth.hasPermission(AppPermissions.teachersView))
+            _buildItem(
+              context,
+              icon: Icons.badge_outlined,
+              title: 'Teachers & Staff Directory',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.adminTeachers),
+              ),
+            ),
+          if (auth.hasPermission(AppPermissions.studentsView))
+            _buildItem(
+              context,
+              icon: Icons.groups_outlined,
+              title: 'Students Directory',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.teacherStudents),
+              ),
+            ),
+          if (auth.hasPermission(AppPermissions.attendanceView))
+            _buildItem(
+              context,
+              icon: Icons.fact_check_outlined,
+              title: 'Teacher & Student Attendance',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.adminAttendance),
+              ),
+            ),
+          if (auth.hasPermission(AppPermissions.leaveReviewAll))
+            _buildItem(
+              context,
+              icon: Icons.event_available_outlined,
+              title: 'Leave Management',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.manageLeave),
+              ),
+            ),
+          if (auth.hasPermission(AppPermissions.examsManage))
+            _buildItem(
+              context,
+              icon: Icons.assignment_outlined,
+              title: 'Examinations',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.examModule),
+              ),
+            ),
+          _buildItem(
+            context,
+            icon: Icons.chat_bubble_outline_rounded,
+            title: 'Messages & Chat',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChatListScreen(currentUserId: userId),
+                ),
+              ),
+            ),
+          ),
+          _buildItem(
+            context,
+            icon: Icons.calendar_month_outlined,
+            title: 'PTM & Online Meetings',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      MeetingsListScreen(userId: userId, canSchedule: true),
+                ),
+              ),
+            ),
+          ),
+          if (auth.hasPermission(AppPermissions.libraryManage))
+            _buildItem(
+              context,
+              icon: Icons.local_library_outlined,
+              title: 'Library & LMS',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.library),
+              ),
+            ),
+          _buildItem(
+            context,
+            icon: Icons.folder_outlined,
+            title: 'Resources & Study Materials',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.pushNamed(context, AppRouter.resources),
+            ),
+          ),
+          _buildItem(
+            context,
+            icon: Icons.feedback_outlined,
+            title: 'Feedback & Complaints',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const FeedbackListScreen(isTeacher: true),
+                ),
+              ),
+            ),
+          ),
+          _buildItem(
+            context,
+            icon: Icons.photo_library_outlined,
+            title: 'School Gallery',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.pushNamed(context, AppRouter.viewImage),
+            ),
+          ),
+          _buildItem(
+            context,
+            icon: Icons.note_alt_outlined,
+            title: 'Personal Notes & To-Dos',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.pushNamed(context, AppRouter.studyPlanner),
+            ),
+          ),
+          _buildItem(
+            context,
+            icon: Icons.bookmark_border_rounded,
+            title: 'Saved Notices',
+            onTap: () => _navigate(
+              context,
+              () => Navigator.pushNamed(context, AppRouter.savedNotices),
+            ),
+          ),
+          if (auth.hasPermission(AppPermissions.smsRelay))
+            _buildItem(
+              context,
+              icon: Icons.cell_tower_rounded,
+              title: 'School SIM Gateway Relay',
+              onTap: () => _navigate(
+                context,
+                () => Navigator.pushNamed(context, AppRouter.smsGatewayRelay),
+              ),
+            ),
+        ] else if (isTeacher) ...[
           // Teacher Secondary & Specialized Tools (No duplicates from Dashboard Row 1, Quick Actions, or Bottom Nav)
           _buildItem(
             context,
@@ -322,20 +473,6 @@ class MoreOptionsListView extends StatelessWidget {
               ),
             ),
           ),
-          // _buildItem(
-          //   context,
-          //   icon: Icons.account_balance_wallet_outlined,
-          //   title: 'Payroll & Salary',
-          //   onTap: () => _navigate(
-          //     context,
-          //     () => Navigator.push(
-          //       context,
-          //       MaterialPageRoute(
-          //         builder: (_) => SalaryDashboardScreen(userId: userId),
-          //       ),
-          //     ),
-          //   ),
-          // ),
           _buildItem(
             context,
             icon: Icons.local_library_outlined,
@@ -407,21 +544,6 @@ class MoreOptionsListView extends StatelessWidget {
               () => Navigator.pushNamed(context, AppRouter.savedNotices),
             ),
           ),
-          if (role == UserRole.schoolAdmin)
-            _buildItem(
-              context,
-              icon: Icons.cell_tower_rounded,
-              title: 'School SIM Gateway Relay',
-              onTap: () => _navigate(
-                context,
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SmsGatewayRelayScreen(),
-                  ),
-                ),
-              ),
-            ),
         ] else ...[
           // Student / Parent / Other Roles (Supplementary tools only - no duplicates from Dashboard or Nav)
           _buildItem(

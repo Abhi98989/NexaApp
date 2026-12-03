@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import '../../../app.dart';
+import '../../../core/constants/app_permissions.dart';
 import '../../../shared/enums/user_role.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/storage/local_storage_service.dart';
@@ -67,6 +68,19 @@ class AuthProvider extends ChangeNotifier {
   String? get roleName => _currentUser?.institution?.roleName ?? _currentUser?.accountType;
   String? get institutionId => _currentUser?.institution?.institutionId;
   String? get institutionName => _currentUser?.institution?.institutionName;
+
+  /// Effective permission set: server-supplied permissions take precedence,
+  /// with role defaults as seamless fallback for cached sessions.
+  Set<String> get permissions {
+    final serverPerms = _currentUser?.effectivePermissions ?? const <String>[];
+    if (serverPerms.isNotEmpty) return serverPerms.toSet();
+    return AppPermissions.defaultsForRole(roleCode);
+  }
+
+  bool hasPermission(String permission) => permissions.contains(permission);
+
+  bool hasAnyPermission(Iterable<String> required) =>
+      required.any(permissions.contains);
 
   /// User Login
   Future<bool> login({required String identifier, required String password}) async {

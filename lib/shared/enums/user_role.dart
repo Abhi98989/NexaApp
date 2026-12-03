@@ -26,10 +26,13 @@ enum UserRole {
     if (str.contains('TEACHER') ||
         str.contains('FACULTY') ||
         str.contains('EDUCATOR') ||
-        str.contains('INSTRUCTOR')) {
+        str.contains('INSTRUCTOR') ||
+        str.contains('COORDINATOR')) {
       return UserRole.teacher;
     }
-    if (str.contains('SUPER_ADMIN') || str.contains('SUPERADMIN')) {
+    if (str.contains('SUPER_ADMIN') ||
+        str.contains('SUPERADMIN') ||
+        str == 'PLATFORM_USER') {
       return UserRole.superAdmin;
     }
     if (str.contains('ADMIN') ||
@@ -38,6 +41,7 @@ enum UserRole {
       return UserRole.schoolAdmin;
     }
     if (str.contains('ACCOUNTANT') ||
+        str.contains('RECEPTIONIST') ||
         str.contains('STAFF') ||
         str.contains('FINANCE')) {
       return UserRole.accountant;

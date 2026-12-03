@@ -6,6 +6,10 @@ class LeaveModel {
   final String? className;
   final String? sectionName;
   final String? rollNumber;
+  final String? employeeCode;
+  final String? department;
+  final String? designation;
+  final String? applicantAvatar;
   final String reason;
   final DateTime startDate;
   final DateTime endDate;
@@ -15,6 +19,10 @@ class LeaveModel {
   final DateTime appliedOn;
   final String? actionRemarks;
   String? get remarks => actionRemarks;
+  bool get isStaff {
+    final t = applicantType?.toUpperCase() ?? '';
+    return t == 'TEACHER' || t == 'STAFF';
+  }
   final String? actionByRole;
   final String? reviewerName;
   final String? attachmentUrl;
@@ -28,6 +36,10 @@ class LeaveModel {
     this.className,
     this.sectionName,
     this.rollNumber,
+    this.employeeCode,
+    this.department,
+    this.designation,
+    this.applicantAvatar,
     required this.reason,
     required this.startDate,
     required this.endDate,
@@ -57,6 +69,10 @@ class LeaveModel {
       className: json['class_name']?.toString() ?? json['className']?.toString(),
       sectionName: json['section_name']?.toString() ?? json['sectionName']?.toString(),
       rollNumber: json['roll_number']?.toString() ?? json['rollNumber']?.toString(),
+      employeeCode: json['employee_code']?.toString() ?? json['employeeCode']?.toString(),
+      department: json['teacher_dept']?.toString() ?? json['department']?.toString(),
+      designation: json['teacher_desig']?.toString() ?? json['designation']?.toString(),
+      applicantAvatar: json['applicant_avatar']?.toString() ?? json['applicantAvatar']?.toString(),
       reason: (json['reason'] ?? '').toString(),
       startDate: parseDate(json['start_date'] ?? json['startDate']),
       endDate: parseDate(json['end_date'] ?? json['endDate']),
