@@ -21,8 +21,7 @@ import '../repo/auth_repo_impl.dart';
 class AuthProvider extends ChangeNotifier {
   final AuthRepo _authRepo;
 
-  AuthProvider({AuthRepo? authRepo})
-      : _authRepo = authRepo ?? AuthRepoImpl() {
+  AuthProvider({AuthRepo? authRepo}) : _authRepo = authRepo ?? AuthRepoImpl() {
     SessionCleanupService.onSessionExpired = () {
       _currentUser = null;
       AppBootstrapperService.reset();
@@ -33,10 +32,7 @@ class AuthProvider extends ChangeNotifier {
         SchedulerBinding.instance.addPostFrameCallback((_) {
           final currentNav = appNavigatorKey.currentState;
           if (currentNav == null || !currentNav.mounted) return;
-          currentNav.pushNamedAndRemoveUntil(
-            AppRouter.login,
-            (route) => false,
-          );
+          currentNav.pushNamedAndRemoveUntil(AppRouter.login, (route) => false);
           final ctx = appNavigatorKey.currentContext;
           if (ctx != null && ctx.mounted) {
             AppSnackbar.showWarning(
@@ -63,9 +59,11 @@ class AuthProvider extends ChangeNotifier {
   String? get successMessage => _successMessage;
 
   // Role & Institution Shortcuts for UI navigation
-  String? get roleCode => _currentUser?.institution?.roleCode ?? _currentUser?.accountType;
+  String? get roleCode =>
+      _currentUser?.institution?.roleCode ?? _currentUser?.accountType;
   UserRole get userRole => UserRole.fromString(roleCode);
-  String? get roleName => _currentUser?.institution?.roleName ?? _currentUser?.accountType;
+  String? get roleName =>
+      _currentUser?.institution?.roleName ?? _currentUser?.accountType;
   String? get institutionId => _currentUser?.institution?.institutionId;
   String? get institutionName => _currentUser?.institution?.institutionName;
 
@@ -83,12 +81,18 @@ class AuthProvider extends ChangeNotifier {
       required.any(permissions.contains);
 
   /// User Login
-  Future<bool> login({required String identifier, required String password}) async {
+  Future<bool> login({
+    required String identifier,
+    required String password,
+  }) async {
     _setLoading(true);
     _clearMessages();
 
     try {
-      final user = await _authRepo.login(identifier: identifier, password: password);
+      final user = await _authRepo.login(
+        identifier: identifier,
+        password: password,
+      );
       _currentUser = user;
 
       final rCode = user.institution?.roleCode ?? user.accountType;
@@ -99,7 +103,7 @@ class AuthProvider extends ChangeNotifier {
       await LocalStorage().saveData('fullName', user.fullName ?? user.username);
       try {
         await SecureStorageService().write(
-          'cached_user_profile',
+          'cached_auth_user',
           jsonEncode(user.toJson()),
         );
       } catch (_) {}
@@ -118,7 +122,10 @@ class AuthProvider extends ChangeNotifier {
       final navContext = appNavigatorKey.currentContext;
       if (navContext != null && navContext.mounted) {
         try {
-          Provider.of<NotificationProvider>(navContext, listen: false).initForUser(user.id);
+          Provider.of<NotificationProvider>(
+            navContext,
+            listen: false,
+          ).initForUser(user.id);
         } catch (_) {}
       }
 
@@ -136,7 +143,8 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     try {
       final secureStorage = SecureStorageService();
-      var token = secureStorage.read('token') ??
+      var token =
+          secureStorage.read('token') ??
           secureStorage.read('nexa_access_token') ??
           secureStorage.read('nexa_session') ??
           secureStorage.read('saved_cookies');
@@ -158,13 +166,43 @@ class AuthProvider extends ChangeNotifier {
         return;
       }
 
-      // 1. Immediately hydrate from cached full profile if available
-      final cachedProfileStr = secureStorage.read('cached_user_profile') ??
+      // 1. Immediately hydrate from dedicated auth cache (with fallback for legacy cache)
+      final cachedAuthStr =
+          secureStorage.read('cached_auth_user') ??
+          await secureStorage.readAsync('cached_auth_user') ??
+          secureStorage.read('cached_user_profile') ??
           await secureStorage.readAsync('cached_user_profile');
-      if (cachedProfileStr != null && cachedProfileStr.isNotEmpty) {
+      if (cachedAuthStr != null && cachedAuthStr.isNotEmpty) {
         try {
-          final decoded = jsonDecode(cachedProfileStr) as Map<String, dynamic>;
-          _currentUser = UserModel.fromJson(decoded);
+          final decoded = jsonDecode(cachedAuthStr) as Map<String, dynamic>;
+          var hydrated = UserModel.fromJson(decoded);
+          final storedRole =
+              secureStorage.read('roleCode') ??
+              await secureStorage.readAsync('roleCode') ??
+              LocalStorage().getDataSync('roleCode')?.toString();
+          if (storedRole != null &&
+              storedRole.isNotEmpty &&
+              storedRole.toUpperCase() != 'INSTITUTION_USER' &&
+              (hydrated.institution?.roleCode == null ||
+                  hydrated.institution!.roleCode!.toUpperCase() ==
+                      'INSTITUTION_USER')) {
+            hydrated = hydrated.mergeWith(
+              UserModel(
+                id: hydrated.id,
+                username: hydrated.username,
+                accountType: hydrated.accountType,
+                institution: InstitutionModel(
+                  membershipId: hydrated.institution?.membershipId,
+                  institutionId: hydrated.institution?.institutionId,
+                  institutionName: hydrated.institution?.institutionName,
+                  roleCode: storedRole,
+                  roleName: hydrated.institution?.roleName,
+                  permissions: hydrated.effectivePermissions,
+                ),
+              ),
+            );
+          }
+          _currentUser = hydrated;
         } catch (_) {}
       }
 
@@ -175,16 +213,24 @@ class AuthProvider extends ChangeNotifier {
       } else {
         // First login/cold start without cache: await with short 2s timeout
         try {
-          final user = await _authRepo.fetchProfile().timeout(const Duration(milliseconds: 2000));
+          final user = await _authRepo.fetchProfile().timeout(
+            const Duration(milliseconds: 2000),
+          );
           if (user != null) {
             _currentUser = user;
             final rCode = user.institution?.roleCode ?? user.accountType;
-            LocalStorage().saveData('roleCode', rCode);
+            if (rCode.toUpperCase() != 'INSTITUTION_USER') {
+              LocalStorage().saveData('roleCode', rCode);
+              await secureStorage.write('roleCode', rCode);
+            }
             LocalStorage().saveData('username', user.username);
             LocalStorage().saveData('userId', user.id);
             LocalStorage().saveData('last_user_id', user.id);
             LocalStorage().saveData('fullName', user.fullName ?? user.username);
-            await secureStorage.write('cached_user_profile', jsonEncode(user.toJson()));
+            await secureStorage.write(
+              'cached_auth_user',
+              jsonEncode(user.toJson()),
+            );
           }
         } catch (networkErr) {
           debugPrint(
@@ -195,7 +241,8 @@ class AuthProvider extends ChangeNotifier {
 
       // 3. Non-blocking background FCM topic subscription
       if (_currentUser != null) {
-        final rCode = _currentUser!.institution?.roleCode ?? _currentUser!.accountType;
+        final rCode =
+            _currentUser!.institution?.roleCode ?? _currentUser!.accountType;
         if (_currentUser!.id.isNotEmpty) {
           FCMTopicManager.subscribeUserTopics(
             userId: _currentUser!.id,
@@ -209,7 +256,10 @@ class AuthProvider extends ChangeNotifier {
         final navContext = appNavigatorKey.currentContext;
         if (navContext != null && navContext.mounted) {
           try {
-            Provider.of<NotificationProvider>(navContext, listen: false).initForUser(_currentUser!.id);
+            Provider.of<NotificationProvider>(
+              navContext,
+              listen: false,
+            ).initForUser(_currentUser!.id);
           } catch (_) {}
         }
       }
@@ -221,28 +271,46 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _refreshProfileInBackground() {
-    _authRepo.fetchProfile().timeout(const Duration(seconds: 4)).then((user) async {
-      if (user != null) {
-        _currentUser = user;
-        final rCode = user.institution?.roleCode ?? user.accountType;
-        LocalStorage().saveData('roleCode', rCode);
-        LocalStorage().saveData('username', user.username);
-        LocalStorage().saveData('userId', user.id);
-        LocalStorage().saveData('last_user_id', user.id);
-        LocalStorage().saveData('fullName', user.fullName ?? user.username);
-        await SecureStorageService().write(
-          'cached_user_profile',
-          jsonEncode(user.toJson()),
-        );
-        notifyListeners();
-      }
-    }).catchError((networkErr) {
-      debugPrint("ℹ️ [AuthProvider] Background profile refresh non-fatal: $networkErr");
-    });
+    _authRepo
+        .fetchProfile()
+        .timeout(const Duration(seconds: 4))
+        .then((user) async {
+          if (user != null) {
+            final merged = _currentUser != null
+                ? _currentUser!.mergeWith(user)
+                : user;
+            _currentUser = merged;
+            final rCode = merged.institution?.roleCode ?? merged.accountType;
+            if (rCode.toUpperCase() != 'INSTITUTION_USER') {
+              LocalStorage().saveData('roleCode', rCode);
+              await SecureStorageService().write('roleCode', rCode);
+            }
+            LocalStorage().saveData('username', merged.username);
+            LocalStorage().saveData('userId', merged.id);
+            LocalStorage().saveData('last_user_id', merged.id);
+            LocalStorage().saveData(
+              'fullName',
+              merged.fullName ?? merged.username,
+            );
+            await SecureStorageService().write(
+              'cached_auth_user',
+              jsonEncode(merged.toJson()),
+            );
+            notifyListeners();
+          }
+        })
+        .catchError((networkErr) {
+          debugPrint(
+            "ℹ️ [AuthProvider] Background profile refresh non-fatal: $networkErr",
+          );
+        });
   }
 
   /// Change Password
-  Future<bool> changePassword({required String currentPassword, required String newPassword}) async {
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
     _setLoading(true);
     _clearMessages();
 

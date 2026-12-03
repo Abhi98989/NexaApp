@@ -28,17 +28,21 @@ class ProfileService {
 
       final storedRoleCode =
           (await _httpHelper.storage.getData('roleCode'))?.toString().toUpperCase();
+      if ((profileData['role_code'] == null ||
+              profileData['role_code'].toString().isEmpty) &&
+          storedRoleCode != null &&
+          storedRoleCode.isNotEmpty &&
+          storedRoleCode != 'INSTITUTION_USER') {
+        profileData = {...profileData, 'role_code': storedRoleCode};
+      }
       var userProfile = UserProfile.fromJson(profileData);
 
-      final isStudent = userProfile.accountType.toUpperCase() == 'STUDENT' ||
-          storedRoleCode == 'STUDENT' ||
-          userProfile.role == UserRole.student;
+      final resolvedRole = UserRole.fromString(
+        profileData['role_code'] ?? storedRoleCode ?? userProfile.accountType,
+      );
 
-      final isTeacher = !isStudent &&
-          (storedRoleCode == 'TEACHER' ||
-              userProfile.role == UserRole.teacher ||
-              userProfile.accountType.toUpperCase() == 'TEACHER' ||
-              userProfile.accountType.toUpperCase() == 'INSTITUTION_USER');
+      final isStudent = resolvedRole == UserRole.student;
+      final isTeacher = resolvedRole == UserRole.teacher;
 
       if (isTeacher) {
         // Attempt to load rich teacher profile if user is a teacher

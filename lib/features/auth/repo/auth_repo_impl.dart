@@ -81,6 +81,18 @@ class AuthRepoImpl implements AuthRepo {
         if (resolvedAccountType.isEmpty) {
           throw Exception('Invalid login response from server');
         }
+        final rawPerms =
+            innerData['permissions'] ??
+            (innerData['institution'] is Map
+                ? (innerData['institution'] as Map)['permissions']
+                : null);
+        final parsedPerms = rawPerms is List
+            ? rawPerms
+                  .map((e) => e.toString())
+                  .where((e) => e.isNotEmpty)
+                  .toList()
+            : const <String>[];
+
         user = UserModel(
           id: loginResponse.data.userId.isNotEmpty
               ? loginResponse.data.userId
@@ -90,12 +102,14 @@ class AuthRepoImpl implements AuthRepo {
               : cleanIdentifier,
           email: cleanIdentifier.contains('@') ? cleanIdentifier : null,
           accountType: resolvedAccountType,
+          permissions: parsedPerms,
           institution: InstitutionModel(
             membershipId: loginResponse.data.institution.membershipId,
             institutionId: loginResponse.data.institution.institutionId,
             institutionName: loginResponse.data.institution.institutionName,
             roleCode: loginResponse.data.institution.roleCode,
             roleName: loginResponse.data.institution.roleName,
+            permissions: parsedPerms,
           ),
         );
       } catch (_) {
@@ -160,7 +174,7 @@ class AuthRepoImpl implements AuthRepo {
         );
       }
       try {
-        await _storage.write('cached_user_profile', jsonEncode(user.toJson()));
+        await _storage.write('cached_auth_user', jsonEncode(user.toJson()));
       } catch (_) {}
       return user;
     } else {
@@ -177,12 +191,49 @@ class AuthRepoImpl implements AuthRepo {
       final resData = response.data;
       if (resData is Map<String, dynamic> && resData['data'] != null) {
         final data = resData['data'] as Map<String, dynamic>;
-        final user = UserModel.fromJson(data);
-        try {
-          await _storage.write(
-            'cached_user_profile',
-            jsonEncode(user.toJson()),
+        var user = UserModel.fromJson(data);
+
+        // Preserve stored roleCode / institution metadata when /auth/profile
+        // omits role_code or returns generic INSTITUTION_USER.
+        final storedRole =
+            _storage.read('roleCode') ??
+            await _storage.readAsync('roleCode') ??
+            _localStorage.getDataSync('roleCode')?.toString();
+        final cachedAuthStr =
+            _storage.read('cached_auth_user') ??
+            await _storage.readAsync('cached_auth_user');
+        if (cachedAuthStr != null && cachedAuthStr.isNotEmpty) {
+          try {
+            final existing = UserModel.fromJson(
+              jsonDecode(cachedAuthStr) as Map<String, dynamic>,
+            );
+            user = existing.mergeWith(user);
+          } catch (_) {}
+        } else if (storedRole != null &&
+            storedRole.isNotEmpty &&
+            storedRole.toUpperCase() != 'INSTITUTION_USER' &&
+            (user.institution?.roleCode == null ||
+                user.institution!.roleCode!.toUpperCase() ==
+                    'INSTITUTION_USER')) {
+          user = user.mergeWith(
+            UserModel(
+              id: user.id,
+              username: user.username,
+              accountType: user.accountType,
+              institution: InstitutionModel(
+                membershipId: user.institution?.membershipId,
+                institutionId: user.institution?.institutionId,
+                institutionName: user.institution?.institutionName,
+                roleCode: storedRole,
+                roleName: user.institution?.roleName,
+                permissions: user.effectivePermissions,
+              ),
+            ),
           );
+        }
+
+        try {
+          await _storage.write('cached_auth_user', jsonEncode(user.toJson()));
         } catch (_) {}
         return user;
       }

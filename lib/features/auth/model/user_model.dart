@@ -87,6 +87,28 @@ class UserModel {
         ? rawPerms.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
         : const <String>[];
 
+    InstitutionModel? institution;
+    if (json['institution'] is Map<String, dynamic>) {
+      institution = InstitutionModel.fromJson(
+        json['institution'] as Map<String, dynamic>,
+      );
+    } else if (json['institution'] is Map) {
+      institution = InstitutionModel.fromJson(
+        Map<String, dynamic>.from(json['institution'] as Map),
+      );
+    } else {
+      final hasFlatInstitution =
+          json['institution_id'] != null ||
+          json['institutionId'] != null ||
+          json['role_code'] != null ||
+          json['roleCode'] != null ||
+          json['institution_name'] != null ||
+          json['institutionName'] != null;
+      if (hasFlatInstitution) {
+        institution = InstitutionModel.fromJson(json);
+      }
+    }
+
     return UserModel(
       id: (json['id'] ?? json['userId'] ?? json['user_id'] ?? '').toString(),
       username: (json['username'] ?? json['email'] ?? '').toString(),
@@ -101,14 +123,67 @@ class UserModel {
       phone: json['phone']?.toString(),
       avatarUrl: (json['avatar_url'] ?? json['avatarUrl'])?.toString(),
       status: (json['status'] ?? 'ACTIVE').toString(),
-      institution:
-          json['institution'] != null &&
-              json['institution'] is Map<String, dynamic>
-          ? InstitutionModel.fromJson(
-              json['institution'] as Map<String, dynamic>,
-            )
-          : null,
+      institution: institution,
       permissions: parsedPerms,
+    );
+  }
+
+  /// Merges fresh profile fields onto an existing session user without
+  /// clobbering a specific `institution.roleCode` (e.g. SCHOOL_ADMIN) with a
+  /// missing or generic `INSTITUTION_USER` value.
+  UserModel mergeWith(UserModel fresh) {
+    bool isSpecificRole(String? code) {
+      final c = (code ?? '').toUpperCase().trim();
+      return c.isNotEmpty && c != 'INSTITUTION_USER';
+    }
+
+    final mergedRoleCode = isSpecificRole(fresh.institution?.roleCode)
+        ? fresh.institution!.roleCode
+        : (isSpecificRole(institution?.roleCode)
+              ? institution!.roleCode
+              : fresh.institution?.roleCode);
+
+    final mergedInstitution = (institution != null || fresh.institution != null)
+        ? InstitutionModel(
+            membershipId:
+                fresh.institution?.membershipId ?? institution?.membershipId,
+            institutionId:
+                fresh.institution?.institutionId ?? institution?.institutionId,
+            institutionName:
+                fresh.institution?.institutionName ??
+                institution?.institutionName,
+            roleCode: mergedRoleCode,
+            roleName:
+                (isSpecificRole(fresh.institution?.roleCode)
+                    ? fresh.institution?.roleName
+                    : null) ??
+                institution?.roleName ??
+                fresh.institution?.roleName,
+            permissions: fresh.institution?.permissions.isNotEmpty == true
+                ? fresh.institution!.permissions
+                : (institution?.permissions ?? const []),
+          )
+        : null;
+
+    return UserModel(
+      id: fresh.id.isNotEmpty ? fresh.id : id,
+      username: fresh.username.isNotEmpty ? fresh.username : username,
+      email: (fresh.email?.isNotEmpty == true) ? fresh.email : email,
+      fullName: (fresh.fullName?.isNotEmpty == true)
+          ? fresh.fullName
+          : fullName,
+      accountType: fresh.accountType.isNotEmpty
+          ? fresh.accountType
+          : accountType,
+      phone: (fresh.phone?.isNotEmpty == true) ? fresh.phone : phone,
+      avatarUrl: (fresh.avatarUrl?.isNotEmpty == true)
+          ? fresh.avatarUrl
+          : avatarUrl,
+      status: fresh.status ?? status,
+      institution: mergedInstitution,
+      permissions: fresh.effectivePermissions.isNotEmpty
+          ? fresh.effectivePermissions
+          : effectivePermissions,
     );
   }
 
