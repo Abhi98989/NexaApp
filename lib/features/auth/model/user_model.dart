@@ -78,8 +78,9 @@ class UserModel {
   UserRole get role =>
       UserRole.fromString(institution?.roleCode ?? accountType);
 
-  List<String> get effectivePermissions =>
-      permissions.isNotEmpty ? permissions : (institution?.permissions ?? const []);
+  List<String> get effectivePermissions => permissions.isNotEmpty
+      ? permissions
+      : (institution?.permissions ?? const []);
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final rawPerms = json['permissions'];
