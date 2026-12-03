@@ -36,7 +36,21 @@ class FCMService {
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
+  static Future<bool>? _firebaseInitFuture;
   static StreamSubscription<RemoteMessage>? _onMessageSub;
+
+  /// Guarantees Firebase `[DEFAULT]` app is initialized before any FCM call.
+  static Future<bool> ensureFirebaseReady() async {
+    if (Firebase.apps.isNotEmpty) return true;
+    _firebaseInitFuture ??= Firebase.initializeApp()
+        .then((_) => true)
+        .catchError((e) {
+          debugPrint("❌ [FCMService] Firebase.initializeApp failed: $e");
+          _firebaseInitFuture = null;
+          return Firebase.apps.isNotEmpty;
+        });
+    return _firebaseInitFuture!;
+  }
   static StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
   static StreamSubscription<String>? _onTokenRefreshSub;
   static OverlayEntry? _activeBannerEntry;
@@ -90,32 +104,30 @@ class FCMService {
     if (_initialized) return;
     _initialized = true;
     try {
-      await Firebase.initializeApp();
+      final ready = await ensureFirebaseReady();
+      if (!ready) {
+        _initialized = false;
+        return;
+      }
       FirebaseMessaging.onBackgroundMessage(
         _firebaseMessagingBackgroundHandler,
       );
 
-      // Request notification permissions
       final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
 
-      // Enable foreground notification presentation options
-      await messaging.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      // Enable foreground notification presentation options (iOS / macOS)
+      await messaging
+          .setForegroundNotificationPresentationOptions(
+            alert: true,
+            badge: true,
+            sound: true,
+          )
+          .timeout(const Duration(seconds: 3))
+          .catchError((_) {});
 
-      debugPrint(
-        "🔔 [FCMService] Notification permission status: ${settings.authorizationStatus}",
-      );
-
-      // Configure Local Notifications for foreground popups
+      // Configure Local Notifications & Android Channels BEFORE requesting runtime
+      // permissions so a pending Android 13+ permission dialog NEVER blocks
+      // onMessage listeners or FCM token registration.
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
       const iosInit = DarwinInitializationSettings(
         requestAlertPermission: true,
@@ -158,6 +170,33 @@ class FCMService {
           await androidPlugin.createNotificationChannel(_meetingsChannel);
         }
       }
+
+      // Request notification permissions non-blockingly AFTER first frame so the
+      // Activity is attached and it can never hang FCM listener registration.
+      Future.delayed(const Duration(milliseconds: 600), () async {
+        try {
+          final settings = await messaging
+              .requestPermission(
+                alert: true,
+                badge: true,
+                sound: true,
+                provisional: false,
+              )
+              .timeout(const Duration(seconds: 8));
+          debugPrint(
+            "🔔 [FCMService] Notification permission status: ${settings.authorizationStatus}",
+          );
+          if (Platform.isAndroid) {
+            final androidPlugin = _localNotifications
+                .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin
+                >();
+            await androidPlugin?.requestNotificationsPermission();
+          }
+        } catch (e) {
+          debugPrint("⚠️ [FCMService] Permission request non-fatal: $e");
+        }
+      });
 
       // 1. Foreground message handler (shows instant heads-up banner with sound, poster & updates state)
       await _onMessageSub?.cancel();
@@ -612,19 +651,20 @@ class FCMService {
     );
     if (sanitizedTopic.isEmpty) return;
 
+    if (!await ensureFirebaseReady()) return;
     for (int attempt = 1; attempt <= 2; attempt++) {
       try {
         await FirebaseMessaging.instance
             .subscribeToTopic(sanitizedTopic)
             .timeout(const Duration(seconds: 10));
         debugPrint(
-          "📡 [FCMService] Subscribed to native topic: $sanitizedTopic",
+          "[FCMService] Subscribed to native topic: $sanitizedTopic",
         );
         return;
       } catch (e) {
         if (attempt == 2) {
           debugPrint(
-            "❌ [FCMService] Error subscribing to topic $sanitizedTopic: $e",
+            "[FCMService] Error subscribing to topic $sanitizedTopic: $e",
           );
         } else {
           await Future.delayed(const Duration(milliseconds: 500));
@@ -640,6 +680,7 @@ class FCMService {
       '_',
     );
     if (sanitizedTopic.isEmpty) return;
+    if (!await ensureFirebaseReady()) return;
 
     try {
       await FirebaseMessaging.instance
@@ -658,6 +699,7 @@ class FCMService {
   /// Registers the device FCM token with the backend database
   static Future<void> registerTokenWithBackend([String? token]) async {
     try {
+      if (!await ensureFirebaseReady()) return;
       final fcmToken = token ?? await FirebaseMessaging.instance.getToken();
       if (fcmToken == null || fcmToken.isEmpty) {
         debugPrint("⚠️ [FCMService] No FCM token available to register");
@@ -671,11 +713,17 @@ class FCMService {
       final platform = Platform.isAndroid
           ? 'android'
           : (Platform.isIOS ? 'ios' : 'mobile');
-      await THttpHelper().post(
+      final response = await THttpHelper().post(
         ApiEndpoints.registerFcmToken,
         data: {'token': fcmToken, 'platform': platform},
       );
-      debugPrint("✅ [FCMService] Token registered successfully with backend");
+      if (response.isSuccess) {
+        debugPrint("✅ [FCMService] Token registered successfully with backend");
+      } else {
+        debugPrint(
+          "⚠️ [FCMService] Backend rejected FCM token (${response.statusCode}): ${response.error}",
+        );
+      }
     } catch (e) {
       debugPrint(
         "⚠️ [FCMService] Failed to register FCM token with backend: $e",
@@ -687,6 +735,7 @@ class FCMService {
   /// so previous users never receive pushes on this device.
   static Future<void> unregisterTokenFromBackend() async {
     try {
+      if (!await ensureFirebaseReady()) return;
       final fcmToken = await FirebaseMessaging.instance
           .getToken()
           .timeout(const Duration(seconds: 3), onTimeout: () => null);

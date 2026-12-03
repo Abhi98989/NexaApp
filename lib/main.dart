@@ -7,9 +7,13 @@ import 'core/services/fcm_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Future.wait([SecureStorageService().init(), LocalStorage.init()]);
+  await Future.wait([
+    SecureStorageService().init(),
+    LocalStorage.init(),
+    FCMService.ensureFirebaseReady(),
+  ]);
 
-  // Initialize FCM asynchronously so lack of network/WiFi never blocks the app from launching
+  // Initialize FCM listeners & channels asynchronously so network latency never blocks launch
   unawaited(
     FCMService.initialize().catchError((e) {
       debugPrint("[FCMService] Async init error: $e");

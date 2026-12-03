@@ -9,13 +9,16 @@ class SecureStorageService {
   static const String userKey = 'nexa_user';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(),
+    aOptions: AndroidOptions(resetOnError: true),
   );
   final Map<String, String> _memory = {};
 
   Future<void> init() async {
     try {
-      final all = await _secureStorage.readAll();
+      final all = await _secureStorage.readAll().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => <String, String>{},
+      );
       _memory
         ..clear()
         ..addAll(all);
