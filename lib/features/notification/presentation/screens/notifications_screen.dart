@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
@@ -40,8 +41,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     });
   }
 
+  ScaffoldMessengerState? _messenger;
+  Timer? _snackTimer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
   @override
   void dispose() {
+    _snackTimer?.cancel();
+    _messenger?.clearSnackBars();
     _searchController.dispose();
     super.dispose();
   }
@@ -233,27 +245,35 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _showUndoSnackBar(NotificationModel removed, int index) {
     final provider = Provider.of<NotificationProvider>(context, listen: false);
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = _messenger ?? ScaffoldMessenger.of(context);
+    _snackTimer?.cancel();
+    messenger.clearSnackBars();
+    final controller = messenger.showSnackBar(
       SnackBar(
-        content: Text(
+        content: const Text(
           'Notification deleted',
-          style: const TextStyle(fontSize: 13, color: Colors.white),
+          style: TextStyle(fontSize: 13, color: Colors.white),
         ),
         backgroundColor: const Color(0xFF1E293B),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         margin: const EdgeInsets.all(12),
-        duration: const Duration(seconds: 4),
+        duration: const Duration(milliseconds: 1500),
         action: SnackBarAction(
           label: 'UNDO',
           textColor: const Color(0xFF6EE7B7),
           onPressed: () {
+            _snackTimer?.cancel();
             provider.restoreNotification(removed, index);
           },
         ),
       ),
     );
+    _snackTimer = Timer(const Duration(milliseconds: 1600), () {
+      try {
+        controller.close();
+      } catch (_) {}
+    });
   }
 
   @override
