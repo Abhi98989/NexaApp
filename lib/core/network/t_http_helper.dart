@@ -33,6 +33,37 @@ class THttpHelper {
     return false;
   }
 
+  /// Synchronously builds auth headers for trusted API image/media requests
+  /// (e.g. CachedNetworkImage fetching authenticated `/api/v1/uploads/...` files).
+  static Map<String, String>? getAuthHeadersSync(String? url) {
+    if (url == null || url.isEmpty) return null;
+    final customBase = kReleaseMode
+        ? null
+        : LocalStorage().getDataSync('baseUrl')?.toString().trim();
+    if (!isTrustedApiHost(url, customBaseUrl: customBase)) return null;
+
+    final secure = SecureStorageService();
+    final savedCookies = secure.read('saved_cookies');
+    final token = [
+      secure.read('nexa_refresh_token'),
+      secure.read('token'),
+      secure.read('nexa_session'),
+    ].firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null);
+
+    String cookieHeader = '';
+    if (savedCookies != null && savedCookies.isNotEmpty) {
+      cookieHeader = savedCookies;
+    } else if (token != null) {
+      cookieHeader = 'nexa_refresh_token=$token; nexa_session=$token';
+    }
+
+    if (token == null && cookieHeader.isEmpty) return null;
+    return {
+      if (token != null) 'Authorization': 'Bearer $token',
+      if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+    };
+  }
+
   String? getCustomBaseUrl() {
     if (kReleaseMode) return null;
     final custom = storage.getDataSync('baseUrl')?.toString().trim();

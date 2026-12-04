@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:open_file/open_file.dart';
 import '../constants/app_colors.dart';
+import '../network/t_http_helper.dart';
 import '../utils/ui_helpers.dart';
 import 'app_snackbar.dart';
 
@@ -292,6 +293,7 @@ class _InAppImageViewerState extends State<InAppImageViewer> {
 
     return CachedNetworkImage(
       imageUrl: widget.fileUrl,
+      httpHeaders: THttpHelper.getAuthHeadersSync(widget.fileUrl),
       fit: BoxFit.contain,
       progressIndicatorBuilder: (ctx, url, progress) {
         final percent = progress.progress;

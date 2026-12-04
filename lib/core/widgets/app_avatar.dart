@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../constants/app_colors.dart';
+import '../network/t_http_helper.dart';
 import '../../features/chat/model/chat_room_model.dart';
 
 /// High-performance cached avatar with automatic URL sanitation and smooth initials fallback
@@ -51,6 +52,7 @@ class AppAvatar extends StatelessWidget {
 
     return CachedNetworkImage(
       imageUrl: cleanUrl,
+      httpHeaders: THttpHelper.getAuthHeadersSync(cleanUrl),
       memCacheWidth: memCacheSize,
       memCacheHeight: memCacheSize,
       fadeInDuration: const Duration(milliseconds: 120),

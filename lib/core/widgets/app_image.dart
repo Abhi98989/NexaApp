@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../features/chat/model/chat_room_model.dart';
 import '../constants/app_colors.dart';
+import '../network/t_http_helper.dart';
 
 /// Centralized high-performance network image widget that automatically limits
 /// memory cache dimensions to prevent raster-thread frame drops and memory spikes.
@@ -82,6 +83,7 @@ class AppNetworkImage extends StatelessWidget {
 
     Widget image = CachedNetworkImage(
       imageUrl: cleanUrl,
+      httpHeaders: THttpHelper.getAuthHeadersSync(cleanUrl),
       width: width,
       height: height,
       fit: fit,

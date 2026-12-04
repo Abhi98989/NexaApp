@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
+import 'package:sikshya_nexa/core/network/t_http_helper.dart';
 import 'package:sikshya_nexa/core/utils/ui_helpers.dart';
 import 'package:sikshya_nexa/core/widgets/app_avatar.dart';
 import 'package:sikshya_nexa/core/widgets/in_app_image_viewer.dart';
@@ -398,24 +399,31 @@ class _NoticeCardState extends State<NoticeCard>
                         );
                       },
                       child: Container(
+                        width: double.infinity,
+                        constraints: BoxConstraints(
+                          maxHeight: isDetailView ? 420 : 300,
+                        ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: AppColors.border),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Stack(
+                          alignment: Alignment.center,
                           children: [
                             CachedNetworkImage(
                               imageUrl: resolvedImg,
+                              httpHeaders: THttpHelper.getAuthHeadersSync(
+                                resolvedImg,
+                              ),
                               width: double.infinity,
-                              height: isDetailView ? 240 : 165,
-                              memCacheWidth: 800,
-                              memCacheHeight: 480,
+                              memCacheWidth: 1080,
                               fadeInDuration: const Duration(milliseconds: 150),
-                              fit: BoxFit.cover,
+                              fit: BoxFit.contain,
                               placeholder: (context, url) => Container(
                                 width: double.infinity,
-                                height: isDetailView ? 240 : 165,
+                                height: isDetailView ? 220 : 165,
                                 color: const Color(0xFFF8FAFC),
                                 child: const Center(
                                   child: SizedBox(
