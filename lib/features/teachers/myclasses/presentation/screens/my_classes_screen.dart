@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/router/app_router.dart';
 import 'package:sikshya_nexa/features/teachers/myclasses/model/my_class_model.dart';
@@ -331,36 +332,11 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: TextField(
-                          onChanged: _provider.setSearchQuery,
-                          style: const TextStyle(
-                            color: Color(0xFF0F172A),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          decoration: const InputDecoration(
-                            hintText: 'Search classes...',
-                            hintStyle: TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 12,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.search,
-                              color: Color(0xFF64748B),
-                              size: 18,
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 9),
-                            isDense: true,
-                          ),
-                        ),
+                      child: AppSearchBar(
+                        height: 40,
+                        hintText: 'Search classes...',
+                        onChanged: _provider.setSearchQuery,
+                        onClear: () => _provider.setSearchQuery(''),
                       ),
                     ),
                     const SizedBox(width: 8),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -150,50 +151,12 @@ class _SubmitTeacherRatingScreenState extends State<SubmitTeacherRatingScreen> {
                     const SizedBox(height: 12),
 
                     // Search input
-                    TextField(
+                    AppSearchBar(
                       autofocus: true,
-                      style: const TextStyle(fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Search by name, subject, or role...',
-                        hintStyle: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black.withValues(alpha: 0.4),
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          size: 18,
-                          color: AppColors.deepForest,
-                        ),
-                        suffixIcon: searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 16),
-                                onPressed: () =>
-                                    setDialogState(() => searchQuery = ''),
-                              )
-                            : null,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppColors.deepForest,
-                          ),
-                        ),
-                      ),
+                      hintText: 'Search by name, subject, or role...',
                       onChanged: (val) =>
                           setDialogState(() => searchQuery = val),
+                      onClear: () => setDialogState(() => searchQuery = ''),
                     ),
                     const SizedBox(height: 12),
                     const Divider(

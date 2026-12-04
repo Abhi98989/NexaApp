@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/storage/local_cache_helper.dart';
 import '../model/chat_room_model.dart';
 import '../model/chat_message_model.dart';
 import '../repo/chat_repository.dart';
@@ -42,6 +43,25 @@ class ChatProvider with ChangeNotifier {
   }
 
   Future<void> loadChatRooms({bool silent = false}) async {
+    // Hydrate instantly from persistent cache on first open so chat list appears immediately
+    if (_chatRooms.isEmpty && !_hasFetchedRooms) {
+      final cached = await LocalCacheHelper.readList(
+        'cached_chat_rooms',
+        ttl: const Duration(minutes: 10),
+      );
+      if (cached.items != null && cached.items!.isNotEmpty) {
+        _chatRooms = cached.items!
+            .map((e) => ChatRoomModel.fromJson(e))
+            .toList();
+        _totalUnreadCount = _chatRooms.fold(
+          0,
+          (sum, room) => sum + room.unreadCount,
+        );
+        _hasFetchedRooms = true;
+        notifyListeners();
+      }
+    }
+
     if (!silent && _chatRooms.isEmpty) {
       _isLoadingRooms = true;
       notifyListeners();
@@ -53,6 +73,10 @@ class ChatProvider with ChangeNotifier {
       _totalUnreadCount = _chatRooms.fold(
         0,
         (sum, room) => sum + room.unreadCount,
+      );
+      LocalCacheHelper.writeList(
+        'cached_chat_rooms',
+        rooms.map((r) => r.toJson()).toList(),
       );
     } catch (e) {
       debugPrint("Error loading chat rooms: $e");

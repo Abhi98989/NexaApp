@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -107,49 +108,12 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Column(
               children: [
-                TextField(
+                AppSearchBar(
                   controller: _searchController,
+                  hintText: 'Search name, email, code, or subject...',
+                  fillColor: AppColors.cream,
                   onChanged: provider.setSearchQuery,
-                  decoration: InputDecoration(
-                    hintText: 'Search name, email, code, or subject...',
-                    hintStyle: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textMuted,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: AppColors.textMuted,
-                    ),
-                    suffixIcon: provider.searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              provider.setSearchQuery('');
-                            },
-                          )
-                        : null,
-                    isDense: true,
-                    filled: true,
-                    fillColor: AppColors.cream,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.deepForest),
-                    ),
-                  ),
+                  onClear: () => provider.setSearchQuery(''),
                 ),
                 const SizedBox(height: 10),
                 SizedBox(

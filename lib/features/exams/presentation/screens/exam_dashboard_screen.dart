@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -1372,31 +1373,11 @@ class _ExamDashboardScreenState extends State<ExamDashboardScreen>
         // Search Bar
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: TextField(
-              onChanged: (v) => setState(() => _searchStudentQuery = v.trim()),
-              style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(
-                hintText: 'Search student name or roll number...',
-                hintStyle: TextStyle(fontSize: 11, color: AppColors.textMuted),
-                prefixIcon: Icon(
-                  Icons.search,
-                  size: 16,
-                  color: AppColors.textMuted,
-                ),
-                prefixIconConstraints: BoxConstraints(minWidth: 26),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 8),
-              ),
-            ),
+          child: AppSearchBar(
+            height: 40,
+            hintText: 'Search student name or roll number...',
+            onChanged: (v) => setState(() => _searchStudentQuery = v.trim()),
+            onClear: () => setState(() => _searchStudentQuery = ''),
           ),
         ),
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/widgets/shimmer_skeleton.dart';
@@ -100,13 +101,11 @@ class _NoticeHomeScreenState extends State<NoticeHomeScreen> {
         actions: [
           IconButton(
             icon: Icon(
-              _isSearchVisible
-                  ? Icons.search_off_rounded
-                  : Icons.search_rounded,
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
               color: AppColors.deepForest,
               size: 21,
             ),
-            tooltip: _isSearchVisible ? 'Hide Search' : 'Search Notices',
+            tooltip: _isSearchVisible ? 'Close Search' : 'Search Notices',
             onPressed: () {
               setState(() {
                 _isSearchVisible = !_isSearchVisible;
@@ -115,20 +114,6 @@ class _NoticeHomeScreenState extends State<NoticeHomeScreen> {
                   context.read<NoticeProvider>().setSearchQuery('');
                 }
               });
-            },
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: AppColors.deepForest,
-              size: 21,
-            ),
-            tooltip: 'Refresh Feed',
-            onPressed: () {
-              setState(() => _displayLimit = 10);
-              context.read<NoticeProvider>().fetchNotices(
-                isTeacher: _isTeacher,
-              );
             },
           ),
           const SizedBox(width: 8),
@@ -225,56 +210,19 @@ class _NoticeHomeScreenState extends State<NoticeHomeScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                      child: Container(
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          onChanged: (val) {
-                            setState(() => _displayLimit = 10);
-                            provider.setSearchQuery(val);
-                          },
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.deepForest,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Search title, content or author...',
-                            hintStyle: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              size: 16,
-                              color: AppColors.textMuted,
-                            ),
-                            suffixIcon: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 14,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() => _displayLimit = 10);
-                                      provider.setSearchQuery('');
-                                    },
-                                  )
-                                : null,
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 9,
-                            ),
-                          ),
-                        ),
+                      child: AppSearchBar(
+                        controller: _searchController,
+                        autofocus: true,
+                        height: 40,
+                        hintText: 'Search title, content or author...',
+                        onChanged: (val) {
+                          setState(() => _displayLimit = 10);
+                          provider.setSearchQuery(val);
+                        },
+                        onClear: () {
+                          setState(() => _displayLimit = 10);
+                          provider.setSearchQuery('');
+                        },
                       ),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -538,52 +539,11 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Compact Search Field
-          Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.search_rounded,
-                  size: 15,
-                  color: Color(0xFF64748B),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: TextField(
-                    onChanged: (val) => setState(() => _noteSearchQuery = val),
-                    style: const TextStyle(
-                      color: Color(0xFF0F172A),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Search notes or subjects...',
-                      hintStyle: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 11.5,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                if (_noteSearchQuery.isNotEmpty)
-                  GestureDetector(
-                    onTap: () => setState(() => _noteSearchQuery = ''),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 14,
-                      color: Color(0xFF94A3B8),
-                    ),
-                  ),
-              ],
-            ),
+          AppSearchBar(
+            height: 40,
+            hintText: 'Search notes or subjects...',
+            onChanged: (val) => setState(() => _noteSearchQuery = val),
+            onClear: () => setState(() => _noteSearchQuery = ''),
           ),
           const SizedBox(height: 10),
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
@@ -674,8 +675,9 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                                               height: 38,
                                               fit: BoxFit.cover,
                                             )
-                                          : Image.network(
-                                              _existingImageUrl!.startsWith(
+                                          : AppNetworkImage(
+                                              imageUrl:
+                                                  _existingImageUrl!.startsWith(
                                                     'http',
                                                   )
                                                   ? _existingImageUrl!

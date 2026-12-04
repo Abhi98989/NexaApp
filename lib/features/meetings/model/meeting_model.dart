@@ -94,10 +94,16 @@ class MeetingModel {
       'start_time': startTime.toIso8601String(),
       'end_time': endTime.toIso8601String(),
       'host_id': hostId,
+      'host_name': hostName,
+      if (hostEmail != null) 'host_email': hostEmail,
       'class_id': classId,
+      if (className != null) 'class_name': className,
       'section_id': sectionId,
+      if (sectionName != null) 'section_name': sectionName,
       'target_role': targetRole,
       'status': status,
+      'participant_count': participantCount,
+      if (myRsvpStatus != null) 'my_rsvp_status': myRsvpStatus,
     };
   }
 }

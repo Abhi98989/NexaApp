@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/widgets/app_snackbar.dart';
@@ -81,32 +82,12 @@ class _LibraryAcquisitionsTabState extends State<LibraryAcquisitionsTab> {
             // Search Bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-              child: TextField(
+              child: AppSearchBar(
                 controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Search PO number, supplier, invoice...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
-                          onPressed: () {
-                            _searchController.clear();
-                            provider.fetchPurchaseOrders();
-                          },
-                        )
-                      : null,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                ),
-                onChanged: (val) {
-                  provider.fetchPurchaseOrders(search: val.trim());
-                },
+                hintText: 'Search PO number, supplier, invoice...',
+                onChanged: (val) =>
+                    provider.fetchPurchaseOrders(search: val.trim()),
+                onClear: () => provider.fetchPurchaseOrders(),
               ),
             ),
 

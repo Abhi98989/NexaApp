@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/services/fcm_service.dart';
@@ -337,50 +338,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 Container(
                   color: Colors.white,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: Container(
+                  child: AppSearchBar(
+                    controller: _searchController,
+                    autofocus: true,
                     height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFFE2E8F0),
-                        width: 1,
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      autofocus: true,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF0F172A),
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Search notifications, notices, subjects...',
-                        hintStyle: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF94A3B8),
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          size: 18,
-                          color: Color(0xFF64748B),
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(
-                                  Icons.close_rounded,
-                                  size: 16,
-                                  color: Color(0xFF64748B),
-                                ),
-                                onPressed: () => _searchController.clear(),
-                              )
-                            : null,
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 10,
-                        ),
-                      ),
-                    ),
+                    fillColor: const Color(0xFFF8FAFC),
+                    hintText: 'Search notifications, notices, subjects...',
                   ),
                 ),
 

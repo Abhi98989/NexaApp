@@ -40,6 +40,14 @@ class GalleryImageModel {
           json['created_at']?.toString() ?? json['createdAt']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'album_id': albumId,
+    'image_url': imageUrl,
+    'image_size': imageSize,
+    if (createdAt != null) 'created_at': createdAt,
+  };
 }
 
 class GalleryAlbumModel {
@@ -120,4 +128,15 @@ class GalleryAlbumModel {
       images: parsedImages,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    if (description != null) 'description': description,
+    'category': category,
+    if (createdBy != null) 'created_by': createdBy,
+    if (creatorName != null) 'creator_name': creatorName,
+    if (createdAt != null) 'created_at': createdAt,
+    'images': images.map((e) => e.toJson()).toList(),
+  };
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/utils/ui_helpers.dart';
@@ -356,51 +357,11 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
   }
 
   Widget _buildSearchBar(HomeworkProvider provider) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.search_rounded,
-            color: AppColors.textMuted,
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                provider.setSearchQuery(val);
-              },
-              style: const TextStyle(fontSize: 13, color: AppColors.deepForest),
-              decoration: const InputDecoration(
-                hintText: 'Search title, subject, or class...',
-                hintStyle: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 11),
-              ),
-            ),
-          ),
-          if (_hasSearchText)
-            GestureDetector(
-              onTap: () {
-                _searchController.clear();
-                provider.setSearchQuery('');
-              },
-              child: const Icon(
-                Icons.clear_rounded,
-                color: AppColors.textMuted,
-                size: 16,
-              ),
-            ),
-        ],
-      ),
+    return AppSearchBar(
+      controller: _searchController,
+      hintText: 'Search title, subject, or class...',
+      onChanged: provider.setSearchQuery,
+      onClear: () => provider.setSearchQuery(''),
     );
   }
 

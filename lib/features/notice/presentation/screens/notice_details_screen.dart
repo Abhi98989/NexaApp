@@ -419,13 +419,18 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
                           ),
                         ),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Expanded(
                             child: Container(
+                              constraints: const BoxConstraints(minHeight: 42),
+                              alignment: Alignment.centerLeft,
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppColors.border),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                ),
                               ),
                               child: TextField(
                                 controller: _commentController,
@@ -433,19 +438,21 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
                                 minLines: 1,
                                 maxLines: 3,
                                 style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppColors.deepForest,
+                                  fontSize: 13.5,
+                                  height: 1.35,
+                                  color: Color(0xFF0F172A),
                                 ),
                                 decoration: const InputDecoration(
                                   hintText: 'Add a comment or reply...',
                                   hintStyle: TextStyle(
-                                    color: AppColors.textMuted,
-                                    fontSize: 12,
+                                    color: Color(0xFF94A3B8),
+                                    fontSize: 13,
                                   ),
                                   border: InputBorder.none,
+                                  isDense: true,
                                   contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
+                                    horizontal: 12,
+                                    vertical: 11,
                                   ),
                                 ),
                               ),
@@ -453,33 +460,33 @@ class _NoticeDetailsScreenState extends State<NoticeDetailsScreen> {
                           ),
                           const SizedBox(width: 8),
                           SizedBox(
-                            height: 36,
-                            width: 36,
+                            height: 42,
+                            width: 42,
                             child: IconButton(
                               onPressed: _isPostingComment
                                   ? null
                                   : _handlePostComment,
+                              padding: EdgeInsets.zero,
                               icon: _isPostingComment
                                   ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
+                                      width: 16,
+                                      height: 16,
                                       child: CircularProgressIndicator(
-                                        strokeWidth: 1.5,
-                                        color: AppColors.deepForest,
+                                        strokeWidth: 2,
+                                        color: Colors.white,
                                       ),
                                     )
                                   : const Icon(
                                       Icons.send_rounded,
-                                      size: 17,
-                                      color: AppColors.deepForest,
+                                      size: 18,
+                                      color: Colors.white,
                                     ),
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFFF1F5F9),
+                                backgroundColor: AppColors.deepForest,
+                                disabledBackgroundColor: AppColors.deepForest
+                                    .withValues(alpha: 0.5),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  side: const BorderSide(
-                                    color: AppColors.border,
-                                  ),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                             ),

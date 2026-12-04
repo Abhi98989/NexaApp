@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_avatar.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/widgets/app_snackbar.dart';
@@ -208,8 +209,9 @@ class _ExamAttendanceScreenState extends State<ExamAttendanceScreen> {
                       horizontal: 16,
                       vertical: 6,
                     ),
-                    leading: CircleAvatar(
-                      backgroundImage: NetworkImage(student.imageUrl),
+                    leading: AppAvatar(
+                      imageUrl: student.imageUrl,
+                      fallbackText: student.name,
                       radius: 20,
                     ),
                     title: Text(

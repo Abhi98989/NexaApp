@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/router/app_router.dart';
@@ -16,6 +17,7 @@ class StudentListScreen extends StatefulWidget {
 class _StudentListScreenState extends State<StudentListScreen> {
   late final StudentProvider _provider;
   final TextEditingController _searchController = TextEditingController();
+  bool _isSearchVisible = false;
 
   @override
   void initState() {
@@ -118,13 +120,21 @@ class _StudentListScreenState extends State<StudentListScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.refresh_rounded,
+            icon: Icon(
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
               color: AppColors.deepForest,
               size: 21,
             ),
-            tooltip: 'Refresh',
-            onPressed: () => _provider.fetchTeacherStudents(),
+            tooltip: _isSearchVisible ? 'Close Search' : 'Search Students',
+            onPressed: () {
+              setState(() {
+                _isSearchVisible = !_isSearchVisible;
+                if (!_isSearchVisible) {
+                  _searchController.clear();
+                  _provider.setSearchQuery('');
+                }
+              });
+            },
           ),
           const SizedBox(width: 4),
         ],
@@ -317,53 +327,18 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 const SizedBox(height: 8),
               ],
 
-              // Modern Search Bar
-              Container(
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: TextField(
+              // Expandable Search Bar
+              if (_isSearchVisible) ...[
+                AppSearchBar(
                   controller: _searchController,
+                  autofocus: true,
+                  height: 40,
+                  hintText: 'Search by student name, roll or admission...',
                   onChanged: (value) => _provider.setSearchQuery(value),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF0F172A),
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Search by student name, roll or admission...',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 11.5,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: Color(0xFF64748B),
-                      size: 18,
-                    ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(
-                              Icons.clear,
-                              size: 14,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              _provider.setSearchQuery('');
-                            },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                    isDense: true,
-                  ),
+                  onClear: () => _provider.setSearchQuery(''),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
 
               // Student list or Empty / Error state
               Expanded(

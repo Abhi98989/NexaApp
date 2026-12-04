@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import 'package:sikshya_nexa/core/widgets/app_image.dart';
@@ -7,6 +8,7 @@ import 'package:sikshya_nexa/features/gallery/model/gallery_model.dart';
 import 'package:sikshya_nexa/features/gallery/provider/gallery_provider.dart';
 import 'package:sikshya_nexa/shared/enums/user_role.dart';
 import 'album_detail_screen.dart';
+import 'all_photos_gallery_screen.dart';
 
 class ViewImageScreen extends StatefulWidget {
   const ViewImageScreen({super.key});
@@ -17,6 +19,7 @@ class ViewImageScreen extends StatefulWidget {
 
 class _ViewImageScreenState extends State<ViewImageScreen> {
   final TextEditingController _searchController = TextEditingController();
+  bool _isSearchVisible = false;
 
   @override
   void initState() {
@@ -57,66 +60,22 @@ class _ViewImageScreenState extends State<ViewImageScreen> {
             _buildSliverAppBar(context, provider, isTeacher),
 
             // Header Banner Card
-            _buildHeaderBanner(provider),
+            // _buildHeaderBanner(provider),
 
-            // 2. Search Field
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) => provider.setSearchQuery(val),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.deepForest,
-                  ),
-                  decoration: InputDecoration(
+            // 2. Expandable Search Field
+            if (_isSearchVisible)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: AppSearchBar(
+                    controller: _searchController,
+                    autofocus: true,
                     hintText: 'Search gallery albums, events...',
-                    hintStyle: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.textMuted,
-                      size: 18,
-                    ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 16),
-                            onPressed: () {
-                              _searchController.clear();
-                              provider.setSearchQuery('');
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                      borderSide: const BorderSide(
-                        color: AppColors.deepForest,
-                        width: 1.2,
-                      ),
-                    ),
+                    onChanged: (val) => provider.setSearchQuery(val),
+                    onClear: () => provider.setSearchQuery(''),
                   ),
                 ),
               ),
-            ),
 
             // 3. Featured Highlights Horizontal Slider
             if (!provider.loading && featuredAlbums.isNotEmpty) ...[
@@ -137,9 +96,12 @@ class _ViewImageScreenState extends State<ViewImageScreen> {
                       ),
                       TextButton(
                         onPressed: () {
-                          provider.setCategory('ALL');
-                          provider.setSearchQuery('');
-                          _searchController.clear();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AllPhotosGalleryScreen(),
+                            ),
+                          );
                         },
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
@@ -292,103 +254,27 @@ class _ViewImageScreenState extends State<ViewImageScreen> {
       ),
       actions: [
         IconButton(
-          icon: const Icon(
-            Icons.refresh_rounded,
+          icon: Icon(
+            _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
             color: AppColors.deepForest,
-            size: 20,
+            size: 21,
           ),
-          onPressed: () =>
-              provider.fetchAlbums(isTeacher: isTeacher, forceRefresh: true),
+          tooltip: _isSearchVisible ? 'Close Search' : 'Search Gallery',
+          onPressed: () {
+            setState(() {
+              _isSearchVisible = !_isSearchVisible;
+              if (!_isSearchVisible) {
+                _searchController.clear();
+                provider.setSearchQuery('');
+              }
+            });
+          },
         ),
         const SizedBox(width: 4),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
         child: Container(color: const Color(0xFFE2E8F0), height: 1),
-      ),
-    );
-  }
-
-  // --- Header Banner Card ---
-  Widget _buildHeaderBanner(GalleryProvider provider) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.deepForest.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Icon(
-                  Icons.photo_library_rounded,
-                  color: AppColors.deepForest,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.deepForest,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'GALLERY',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${provider.albums.length} albums',
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Explore School Memories',
-                      style: TextStyle(
-                        color: AppColors.deepForest,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

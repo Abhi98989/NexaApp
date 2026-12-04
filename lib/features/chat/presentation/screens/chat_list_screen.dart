@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -26,6 +27,7 @@ class ChatListScreen extends StatefulWidget {
 class _ChatListScreenState extends State<ChatListScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _isSearchVisible = false;
   Timer? _pollingTimer;
 
   @override
@@ -146,14 +148,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.refresh_rounded,
+            icon: Icon(
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
               color: AppColors.deepForest,
               size: 22,
             ),
-            tooltip: 'Refresh',
+            tooltip: _isSearchVisible ? 'Close Search' : 'Search Messages',
             onPressed: () {
-              context.read<ChatProvider>().loadChatRooms();
+              setState(() {
+                _isSearchVisible = !_isSearchVisible;
+                if (!_isSearchVisible) {
+                  _searchController.clear();
+                  _searchQuery = '';
+                }
+              });
             },
           ),
           const SizedBox(width: 6),
@@ -161,57 +169,22 @@ class _ChatListScreenState extends State<ChatListScreen> {
       ),
       body: Column(
         children: [
-          // Minimalist Search Bar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: TextField(
+          // Expandable Minimalist Search Bar
+          if (_isSearchVisible)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              child: AppSearchBar(
                 controller: _searchController,
+                autofocus: true,
+                hintText: 'Search chats or messages...',
                 onChanged: (val) {
                   setState(() {
                     _searchQuery = val.trim().toLowerCase();
                   });
                 },
-                style: const TextStyle(
-                  color: AppColors.deepForest,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Search chats or messages...',
-                  hintStyle: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textMuted,
-                  ),
-                  border: InputBorder.none,
-                  icon: const Icon(
-                    Icons.search_rounded,
-                    size: 20,
-                    color: AppColors.tealDark,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(
-                            Icons.clear,
-                            size: 16,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        )
-                      : null,
-                ),
+                onClear: () => setState(() => _searchQuery = ''),
               ),
             ),
-          ),
 
           // Chat Rooms List
           Expanded(
@@ -582,42 +555,15 @@ class _NewChatContactsSheetState extends State<_NewChatContactsSheet> {
             // Search Field
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: TextField(
-                  controller: _searchCtrl,
-                  onChanged: (val) {
-                    Provider.of<ChatProvider>(
-                      context,
-                      listen: false,
-                    ).loadContacts(search: val);
-                  },
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: AppColors.deepForest,
-                  ),
-                  decoration: const InputDecoration(
-                    hintText: 'Search contacts by name, role, class...',
-                    hintStyle: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textMuted,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: AppColors.tealDark,
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                  ),
-                ),
+              child: AppSearchBar(
+                controller: _searchCtrl,
+                hintText: 'Search contacts by name, role, class...',
+                onChanged: (val) {
+                  Provider.of<ChatProvider>(
+                    context,
+                    listen: false,
+                  ).loadContacts(search: val);
+                },
               ),
             ),
 

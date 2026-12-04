@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
@@ -1003,50 +1004,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   // --- Search Bar ---
   Widget _buildSearchBar() {
-    return Container(
+    return AppSearchBar(
+      controller: _searchController,
+      hintText: 'Search by student name or roll no...',
+      onChanged: (val) => setState(() => _searchQuery = val),
+      onClear: () => setState(() => _searchQuery = ''),
       height: 42,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.search_rounded,
-            color: AppColors.textMuted,
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val),
-              style: const TextStyle(color: AppColors.deepForest, fontSize: 13),
-              decoration: const InputDecoration(
-                hintText: 'Search by student name or roll no...',
-                hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-          if (_searchQuery.isNotEmpty)
-            GestureDetector(
-              onTap: () {
-                _searchController.clear();
-                setState(() => _searchQuery = '');
-              },
-              child: const Icon(
-                Icons.clear_rounded,
-                color: AppColors.textMuted,
-                size: 16,
-              ),
-            ),
-        ],
-      ),
     );
   }
 

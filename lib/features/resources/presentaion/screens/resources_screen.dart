@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'package:sikshya_nexa/core/storage/local_storage_service.dart';
@@ -1105,56 +1106,21 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       children: [
         // Search Input
         Expanded(
-          child: Container(
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                if (val.isEmpty) {
-                  _provider.setSearchQuery('');
-                }
-                setState(() {});
-              },
-              onSubmitted: (val) => _provider.setSearchQuery(val),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
-              decoration: InputDecoration(
-                hintText: 'Search resources...',
-                hintStyle: const TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontSize: 11.5,
-                ),
-                prefixIcon: IconButton(
-                  icon: const Icon(
-                    Icons.search_rounded,
-                    color: Color(0xFF94A3B8),
-                    size: 16,
-                  ),
-                  onPressed: () =>
-                      _provider.setSearchQuery(_searchController.text),
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(
-                          Icons.clear,
-                          size: 14,
-                          color: Color(0xFF94A3B8),
-                        ),
-                        onPressed: () {
-                          _searchController.clear();
-                          _provider.setSearchQuery('');
-                          setState(() {});
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              ),
-            ),
+          child: AppSearchBar(
+            controller: _searchController,
+            height: 40,
+            hintText: 'Search resources...',
+            onChanged: (val) {
+              if (val.isEmpty) {
+                _provider.setSearchQuery('');
+              }
+              setState(() {});
+            },
+            onSubmitted: (val) => _provider.setSearchQuery(val),
+            onClear: () {
+              _provider.setSearchQuery('');
+              setState(() {});
+            },
           ),
         ),
         const SizedBox(width: 8),

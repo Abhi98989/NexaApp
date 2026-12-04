@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/storage/local_cache_helper.dart';
 import '../model/meeting_model.dart';
 import '../repo/meeting_repository.dart';
 
@@ -31,6 +32,21 @@ class MeetingProvider with ChangeNotifier {
     if (filter != null) {
       _currentFilter = filter;
     }
+    final cacheKey = 'cached_meetings_$_currentFilter';
+    if (_meetings.isEmpty) {
+      final cached = await LocalCacheHelper.readList(
+        cacheKey,
+        ttl: const Duration(minutes: 5),
+      );
+      if (cached.items != null && cached.items!.isNotEmpty) {
+        _meetings = cached.items!
+            .map((e) => MeetingModel.fromJson(e))
+            .toList();
+        notifyListeners();
+        if (cached.isFresh && silent) return;
+      }
+    }
+
     final hasData = _meetings.isNotEmpty;
     if (!silent && !hasData) {
       _isLoading = true;
@@ -40,6 +56,10 @@ class MeetingProvider with ChangeNotifier {
     try {
       final res = await _repository.fetchMeetings(filter: _currentFilter);
       _meetings = res;
+      LocalCacheHelper.writeList(
+        cacheKey,
+        res.map((m) => m.toJson()).toList(),
+      );
     } catch (e) {
       debugPrint("MeetingProvider.loadMeetings error: $e");
     } finally {

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import '../../model/library_supplier_model.dart';
@@ -43,32 +44,12 @@ class _LibrarySuppliersTabState extends State<LibrarySuppliersTab> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: AppSearchBar(
                       controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: 'Search suppliers or publishers...',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  provider.fetchSuppliers();
-                                },
-                              )
-                            : null,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                      ),
-                      onChanged: (val) {
-                        provider.fetchSuppliers(search: val.trim());
-                      },
+                      hintText: 'Search suppliers or publishers...',
+                      onChanged: (val) =>
+                          provider.fetchSuppliers(search: val.trim()),
+                      onClear: () => provider.fetchSuppliers(),
                     ),
                   ),
                   const SizedBox(width: 8),

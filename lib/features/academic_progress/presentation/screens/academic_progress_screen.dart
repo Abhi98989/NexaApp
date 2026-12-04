@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
 import '../../model/student_progress_model.dart';
@@ -563,45 +564,12 @@ class _AcademicProgressScreenState extends State<AcademicProgressScreen> {
   Widget _buildSearchAndFilters() {
     return Column(
       children: [
-        Container(
-          height: 38,
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: TextField(
-            controller: _searchController,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 12.5, color: AppColors.deepForest),
-            decoration: InputDecoration(
-              hintText: 'Search subjects or courses...',
-              hintStyle: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted,
-              ),
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                size: 16,
-                color: AppColors.tealDark,
-              ),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 14,
-                        color: AppColors.textMuted,
-                      ),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 9),
-            ),
-          ),
+        AppSearchBar(
+          controller: _searchController,
+          height: 40,
+          hintText: 'Search subjects or courses...',
+          onChanged: (_) => setState(() {}),
+          onClear: () => setState(() {}),
         ),
         const SizedBox(height: 8),
         Row(

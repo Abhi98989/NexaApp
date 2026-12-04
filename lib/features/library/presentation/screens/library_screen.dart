@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -1246,27 +1247,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Column(
             children: [
-              TextField(
-                onChanged: (v) => provider.setSearchQuery(v),
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: 'Search by title, author, barcode, ISBN, rack...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                ),
+              AppSearchBar(
+                hintText: 'Search by title, author, barcode, ISBN, rack...',
+                onChanged: provider.setSearchQuery,
+                onClear: () => provider.setSearchQuery(''),
               ),
               const SizedBox(height: 8),
               // Categories horizontal list
@@ -1687,23 +1671,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Column(
             children: [
-              TextField(
-                onChanged: (v) => provider.setTransactionSearchQuery(v),
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: 'Search borrower, title, barcode, roll...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                ),
+              AppSearchBar(
+                hintText: 'Search borrower, title, barcode, roll...',
+                onChanged: provider.setTransactionSearchQuery,
+                onClear: () => provider.setTransactionSearchQuery(''),
               ),
               const SizedBox(height: 8),
               SingleChildScrollView(
@@ -1787,23 +1758,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Column(
             children: [
-              TextField(
-                onChanged: (v) => provider.searchMembers(v),
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: 'Search student / staff by name, roll, code...',
-                  prefixIcon: const Icon(Icons.person_search_rounded, size: 18),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                ),
+              AppSearchBar(
+                hintText: 'Search student / staff by name, roll, code...',
+                onChanged: provider.searchMembers,
+                onClear: () => provider.searchMembers(''),
               ),
               const SizedBox(height: 8),
               Row(
@@ -2641,23 +2599,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Column(
             children: [
-              TextField(
-                onChanged: (v) => provider.setSearchQuery(v),
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: 'Search library catalog by title, author...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                ),
+              AppSearchBar(
+                hintText: 'Search library catalog by title, author...',
+                onChanged: provider.setSearchQuery,
+                onClear: () => provider.setSearchQuery(''),
               ),
               const SizedBox(height: 8),
               SingleChildScrollView(

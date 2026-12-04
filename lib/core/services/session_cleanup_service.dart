@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 import '../database/app_database.dart';
 import '../storage/local_storage_service.dart';
@@ -62,6 +64,16 @@ class SessionCleanupService {
       ]);
     } catch (e) {
       debugPrint('[SessionCleanupService] DB cleanup error: $e');
+    }
+
+    // Security: clear disk & RAM image caches on logout so shared devices never leak
+    // previous user's private avatars, chat attachments, or documents.
+    try {
+      await CachedNetworkImageProvider.defaultCacheManager.emptyCache();
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    } catch (e) {
+      debugPrint('[SessionCleanupService] Image cache cleanup error: $e');
     }
   }
 

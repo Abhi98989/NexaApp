@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/widgets/app_search_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -27,6 +28,7 @@ class _MeetingsListScreenState extends State<MeetingsListScreen> {
   String _selectedFilter = 'all';
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _isSearchVisible = false;
 
   @override
   void initState() {
@@ -788,17 +790,20 @@ class _MeetingsListScreenState extends State<MeetingsListScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.refresh_rounded,
+            icon: Icon(
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
               color: AppColors.deepForest,
-              size: 18,
+              size: 21,
             ),
-            tooltip: 'Refresh',
+            tooltip: _isSearchVisible ? 'Close Search' : 'Search Sessions',
             onPressed: () {
-              Provider.of<MeetingProvider>(
-                context,
-                listen: false,
-              ).loadMeetings(filter: _selectedFilter);
+              setState(() {
+                _isSearchVisible = !_isSearchVisible;
+                if (!_isSearchVisible) {
+                  _searchController.clear();
+                  _searchQuery = '';
+                }
+              });
             },
           ),
           const SizedBox(width: 4),
@@ -807,7 +812,7 @@ class _MeetingsListScreenState extends State<MeetingsListScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Filter Tabs & Search Header (Clean, minimal, 0 shadow)
+          // Filter Tabs & Expandable Search Header
           Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -815,8 +820,10 @@ class _MeetingsListScreenState extends State<MeetingsListScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildFilterSwitcher(),
-                const SizedBox(height: 8),
-                _buildSearchBar(),
+                if (_isSearchVisible) ...[
+                  const SizedBox(height: 8),
+                  _buildSearchBar(),
+                ],
               ],
             ),
           ),
@@ -1035,46 +1042,13 @@ class _MeetingsListScreenState extends State<MeetingsListScreen> {
   }
 
   Widget _buildSearchBar() {
-    return Container(
-      height: 38,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: TextField(
-        controller: _searchController,
-        style: const TextStyle(fontSize: 12, color: AppColors.deepForest),
-        onChanged: (val) => setState(() => _searchQuery = val.trim()),
-        decoration: InputDecoration(
-          hintText: 'Search by title, host, class or type...',
-          hintStyle: const TextStyle(
-            fontSize: 11.5,
-            color: AppColors.textMuted,
-          ),
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            size: 16,
-            color: AppColors.textMuted,
-          ),
-          suffixIcon: _searchQuery.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 14,
-                    color: AppColors.textMuted,
-                  ),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _searchQuery = '');
-                  },
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-          isDense: true,
-        ),
-      ),
+    return AppSearchBar(
+      controller: _searchController,
+      autofocus: true,
+      height: 40,
+      hintText: 'Search by title, host, class or type...',
+      onChanged: (val) => setState(() => _searchQuery = val.trim()),
+      onClear: () => setState(() => _searchQuery = ''),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sikshya_nexa/core/storage/local_cache_helper.dart';
 import '../model/resource_model.dart';
 import '../repo/resource_repo.dart';
 
@@ -51,8 +52,29 @@ class ResourceProvider extends ChangeNotifier {
   }
 
   Future<void> fetchResources({bool silent = false}) async {
+    final isDefaultQuery =
+        _searchQuery.isEmpty &&
+        _selectedCategoryId == 'ALL' &&
+        _selectedResourceType == 'ALL' &&
+        !_savedOnly;
+
+    if (isDefaultQuery && _resources.isEmpty) {
+      final cached = await LocalCacheHelper.readList(
+        'cached_resources_all',
+        ttl: const Duration(minutes: 10),
+      );
+      if (cached.items != null && cached.items!.isNotEmpty) {
+        _resources = cached.items!
+            .map((e) => ResourceModel.fromJson(e))
+            .toList();
+        _hasFetched = true;
+        notifyListeners();
+        if (cached.isFresh && silent) return;
+      }
+    }
+
     final hasData = _resources.isNotEmpty;
-    if (!silent || !hasData) {
+    if (!silent && !hasData) {
       _isLoading = true;
       _errorMessage = null;
       notifyListeners();
@@ -67,8 +89,16 @@ class ResourceProvider extends ChangeNotifier {
       );
       _resources = result.resources;
       _stats = result.stats;
+      if (isDefaultQuery) {
+        LocalCacheHelper.writeList(
+          'cached_resources_all',
+          result.resources.map((r) => r.toJson()).toList(),
+        );
+      }
     } catch (e) {
-      _errorMessage = e.toString();
+      if (_resources.isEmpty) {
+        _errorMessage = e.toString();
+      }
     } finally {
       _hasFetched = true;
       _isLoading = false;

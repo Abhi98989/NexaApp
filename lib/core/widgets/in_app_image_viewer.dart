@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:open_file/open_file.dart';
 import '../constants/app_colors.dart';
 import '../utils/ui_helpers.dart';
@@ -289,14 +290,11 @@ class _InAppImageViewerState extends State<InAppImageViewer> {
       );
     }
 
-    return Image.network(
-      widget.fileUrl,
+    return CachedNetworkImage(
+      imageUrl: widget.fileUrl,
       fit: BoxFit.contain,
-      loadingBuilder: (ctx, child, progress) {
-        if (progress == null) return child;
-        final total = progress.expectedTotalBytes;
-        final loaded = progress.cumulativeBytesLoaded;
-        final percent = total != null && total > 0 ? (loaded / total) : null;
+      progressIndicatorBuilder: (ctx, url, progress) {
+        final percent = progress.progress;
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -317,7 +315,7 @@ class _InAppImageViewerState extends State<InAppImageViewer> {
           ),
         );
       },
-      errorBuilder: (ctx, error, stackTrace) => _buildErrorWidget(),
+      errorWidget: (ctx, url, error) => _buildErrorWidget(),
     );
   }
 

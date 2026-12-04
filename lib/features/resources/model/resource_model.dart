@@ -370,4 +370,30 @@ class ResourceModel {
       targets: targets ?? this.targets,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    if (description != null) 'description': description,
+    if (categoryId != null) 'category_id': categoryId,
+    if (categoryName != null) 'category_name': categoryName,
+    if (categoryGroup != null) 'category_group': categoryGroup,
+    'resource_type': resourceType,
+    if (fileUrl != null) 'file_url': fileUrl,
+    if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
+    'file_size': fileSize,
+    if (uploadedBy != null) 'uploaded_by': uploadedBy,
+    if (uploaderName != null) 'uploader_name': uploaderName,
+    'uploader_role': uploaderRole,
+    'status': status,
+    'visibility': visibility,
+    if (publishedAt != null) 'published_at': publishedAt!.toIso8601String(),
+    if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+    if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+    'view_count': viewCount,
+    'download_count': downloadCount,
+    'save_count': saveCount,
+    'is_saved': isSaved,
+    'targets': targets.map((t) => t.toJson()).toList(),
+  };
 }
