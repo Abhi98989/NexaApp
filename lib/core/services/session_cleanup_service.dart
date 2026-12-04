@@ -65,6 +65,20 @@ class SessionCleanupService {
     }
   }
 
+  static bool _hasActiveSession() {
+    final secure = SecureStorageService();
+    for (final key in const [
+      'nexa_refresh_token',
+      'token',
+      'nexa_session',
+      'saved_cookies',
+    ]) {
+      final val = secure.read(key);
+      if (val != null && val.trim().isNotEmpty) return true;
+    }
+    return false;
+  }
+
   static Future<void> handleUnauthorizedOnce() async {
     if (_unauthLock != null) {
       return _unauthLock!.future;
@@ -73,6 +87,11 @@ class SessionCleanupService {
     final lock = Completer<void>();
     _unauthLock = lock;
     try {
+      // Never show "session expired" if the user was never logged in (e.g. Onboarding / fresh install)
+      if (!_hasActiveSession()) {
+        lock.complete();
+        return;
+      }
       await wipeAll(clearOfflineQueue: false);
       onSessionExpired?.call();
       lock.complete();

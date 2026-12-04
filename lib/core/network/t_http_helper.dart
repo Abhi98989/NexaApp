@@ -247,7 +247,13 @@ class THttpHelper {
         await processSetCookie(response.headers['set-cookie']);
       }
 
-      final result = handleResponse(response, endpoint: endpoint);
+      final hadAuthHeaders =
+          headers.containsKey('Authorization') || headers.containsKey('Cookie');
+      final result = handleResponse(
+        response,
+        endpoint: endpoint,
+        hadAuthHeaders: hadAuthHeaders,
+      );
       return ApiResponse.success(result, statusCode: response.statusCode);
     } on SocketException {
       return const ApiResponse.failure(
@@ -313,7 +319,14 @@ class THttpHelper {
         await processSetCookie(response.headers['set-cookie']);
       }
 
-      final result = handleResponse(response, endpoint: endpoint);
+      final hadAuthHeaders =
+          rawHeaders.containsKey('Authorization') ||
+          rawHeaders.containsKey('Cookie');
+      final result = handleResponse(
+        response,
+        endpoint: endpoint,
+        hadAuthHeaders: hadAuthHeaders,
+      );
       return ApiResponse.success(result, statusCode: response.statusCode);
     } on SocketException {
       return const ApiResponse.failure(
@@ -363,7 +376,11 @@ class THttpHelper {
     }
   }
 
-  dynamic handleResponse(http.Response response, {String? endpoint}) {
+  dynamic handleResponse(
+    http.Response response, {
+    String? endpoint,
+    bool hadAuthHeaders = true,
+  }) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;
       final decoded = json.decode(response.body);
@@ -390,7 +407,7 @@ class THttpHelper {
     } else {
       final isLoginAttempt =
           endpoint != null && endpoint.contains(ApiEndpoints.login);
-      if (response.statusCode == 401 && !isLoginAttempt) {
+      if (response.statusCode == 401 && !isLoginAttempt && hadAuthHeaders) {
         unawaited(SessionCleanupService.handleUnauthorizedOnce());
       }
       String message = 'HTTP Error: ${response.statusCode}';

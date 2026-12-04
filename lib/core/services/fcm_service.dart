@@ -19,6 +19,7 @@ import '../constants/api_endpoints.dart';
 import '../constants/app_colors.dart';
 import '../network/t_http_helper.dart';
 import '../router/app_router.dart';
+import '../storage/secure_storage_service.dart';
 import 'fcm_topic_manager.dart';
 
 @pragma('vm:entry-point')
@@ -776,9 +777,29 @@ class FCMService {
     }
   }
 
+  static bool _hasStoredSession() {
+    final secure = SecureStorageService();
+    for (final key in const [
+      'nexa_refresh_token',
+      'token',
+      'nexa_session',
+      'saved_cookies',
+    ]) {
+      final val = secure.read(key);
+      if (val != null && val.trim().isNotEmpty) return true;
+    }
+    return false;
+  }
+
   /// Registers the device FCM token with the backend database
   static Future<void> registerTokenWithBackend([String? token]) async {
     try {
+      if (!_hasStoredSession()) {
+        debugPrint(
+          "[FCMService] Skipping token registration (user not logged in yet)",
+        );
+        return;
+      }
       if (!await ensureFirebaseReady()) return;
       final fcmToken = token ?? await FirebaseMessaging.instance.getToken();
       if (fcmToken == null || fcmToken.isEmpty) {
@@ -815,6 +836,7 @@ class FCMService {
   /// so previous users never receive pushes on this device.
   static Future<void> unregisterTokenFromBackend() async {
     try {
+      if (!_hasStoredSession()) return;
       if (!await ensureFirebaseReady()) return;
       final fcmToken = await FirebaseMessaging.instance.getToken().timeout(
         const Duration(seconds: 3),
