@@ -279,7 +279,7 @@ class HomeworkProvider extends ChangeNotifier {
 
       _assignments.insert(0, optimisticItem);
       _successMessage =
-          '💾 Saved to offline queue ($_pendingOfflineCount pending). Will auto-sync when online.';
+          'Saved to offline queue ($_pendingOfflineCount pending). Will auto-sync when online.';
       return true;
     } finally {
       _saving = false;
@@ -311,7 +311,7 @@ class HomeworkProvider extends ChangeNotifier {
       if (count > 0) {
         _assignments.removeWhere((a) => a.isOfflinePending);
         _successMessage =
-            '✅ Synced $count offline homework creation${count > 1 ? 's' : ''}!';
+            'Synced $count offline homework creation${count > 1 ? 's' : ''}!';
         await fetchAssignments(silent: true);
       }
       return count;

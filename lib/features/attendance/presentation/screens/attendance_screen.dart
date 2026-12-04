@@ -286,7 +286,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   if (count > 0) {
                                     AppSnackbar.showSuccess(
                                       context,
-                                      '✅ Synced $count session(s) successfully!',
+                                      'Synced $count session(s) successfully!',
                                     );
                                   } else if (provider.pendingOfflineCount > 0) {
                                     AppSnackbar.showError(
@@ -1405,13 +1405,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         if (provider.lastSaveResult == 'OFFLINE_SAVED') {
                           AppSnackbar.showWarning(
                             context,
-                            '💾 Saved to offline queue (${provider.pendingOfflineCount} pending). Will auto-sync when online.',
+                            'Saved to offline queue (${provider.pendingOfflineCount} pending). Will auto-sync when online.',
                             duration: const Duration(seconds: 4),
                           );
                         } else {
                           AppSnackbar.showSuccess(
                             context,
-                            '✅ Attendance recorded successfully!',
+                            'Attendance recorded successfully!',
                           );
                         }
                       } else if (provider.errorMessage != null) {
@@ -2666,7 +2666,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                             if (count > 0) {
                               AppSnackbar.showSuccess(
                                 context,
-                                '✅ Synced $count session(s) successfully!',
+                                'Synced $count session(s) successfully!',
                               );
                             } else if (provider.pendingOfflineCount > 0) {
                               AppSnackbar.showError(

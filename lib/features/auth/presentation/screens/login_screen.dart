@@ -151,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      "Welcome Back! 👋",
+                      "Welcome Back!",
                       style: TextStyle(
                         color: AppColors.deepForest,
                         fontSize: 24,

@@ -664,13 +664,24 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
                     ),
                   ),
                   if (item.attachments.isNotEmpty)
-                    Text(
-                      '📎 ${item.attachments.length} resource${item.attachments.length > 1 ? 's' : ''}',
-                      style: const TextStyle(
-                        color: Color(0xFF0F766E),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.attach_file_rounded,
+                          size: 13,
+                          color: Color(0xFF0F766E),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${item.attachments.length} resource${item.attachments.length > 1 ? 's' : ''}',
+                          style: const TextStyle(
+                            color: Color(0xFF0F766E),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                 ],
               ),

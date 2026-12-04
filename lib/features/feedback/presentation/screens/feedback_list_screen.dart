@@ -137,11 +137,11 @@ class _FeedbackListScreenState extends State<FeedbackListScreen>
               children: [
                 _buildFilterChip('ALL', 'All'),
                 const SizedBox(width: 8),
-                _buildFilterChip('COMPLIMENT', '⭐ Compliments'),
+                _buildFilterChip('COMPLIMENT', 'Compliments', icon: Icons.star_rounded),
                 const SizedBox(width: 8),
-                _buildFilterChip('FEEDBACK', '💡 Feedback'),
+                _buildFilterChip('FEEDBACK', 'Feedback', icon: Icons.lightbulb_outline_rounded),
                 const SizedBox(width: 8),
-                _buildFilterChip('COMPLAINT', '⚠️ Complaints'),
+                _buildFilterChip('COMPLAINT', 'Complaints', icon: Icons.warning_amber_rounded),
               ],
             ),
           ),
@@ -212,8 +212,11 @@ class _FeedbackListScreenState extends State<FeedbackListScreen>
     );
   }
 
-  Widget _buildFilterChip(String key, String label) {
+  Widget _buildFilterChip(String key, String label, {IconData? icon}) {
     final isSelected = _selectedCategory == key;
+    final fgColor = isSelected
+        ? Colors.white
+        : Colors.black.withValues(alpha: 0.7);
     return GestureDetector(
       onTap: () => setState(() => _selectedCategory = key),
       child: Container(
@@ -225,15 +228,22 @@ class _FeedbackListScreenState extends State<FeedbackListScreen>
             color: isSelected ? AppColors.deepForest : AppColors.border,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected
-                ? Colors.white
-                : Colors.black.withValues(alpha: 0.7),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 13, color: fgColor),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: fgColor,
+              ),
+            ),
+          ],
         ),
       ),
     );

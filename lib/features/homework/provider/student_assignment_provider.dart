@@ -292,7 +292,7 @@ class StudentAssignmentProvider extends ChangeNotifier {
       }
 
       _successMessage =
-          '💾 Saved to offline queue ($_pendingOfflineCount pending). Will auto-sync when online.';
+          'Saved to offline queue ($_pendingOfflineCount pending). Will auto-sync when online.';
       return true;
     } finally {
       _submitting = false;
@@ -315,7 +315,7 @@ class StudentAssignmentProvider extends ChangeNotifier {
       final count = await _syncService.syncPendingSubmissions();
       _pendingOfflineCount = await _storage.getPendingSubmissionsCount();
       if (count > 0) {
-        _successMessage = '✅ Synced $count offline assignment submission${count > 1 ? 's' : ''}!';
+        _successMessage = 'Synced $count offline assignment submission${count > 1 ? 's' : ''}!';
         await fetchAssignments(silent: true);
       }
       return count;

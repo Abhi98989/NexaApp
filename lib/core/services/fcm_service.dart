@@ -398,7 +398,7 @@ class FCMService {
         RemoteMessage message,
       ) {
         debugPrint(
-          "🚀 [FCMService] Notification opened from background: ${message.data}",
+          "[FCMService] Notification opened from background: ${message.data}",
         );
         handleNotificationNavigation(message.data);
       });
@@ -410,7 +410,7 @@ class FCMService {
           .catchError((_) => null);
       if (initialMessage != null) {
         debugPrint(
-          "🚀 [FCMService] App launched from terminated state via notification: ${initialMessage.data}",
+          "[FCMService] App launched from terminated state via notification: ${initialMessage.data}",
         );
         Future.delayed(const Duration(milliseconds: 800), () {
           handleNotificationNavigation(initialMessage.data);
@@ -424,7 +424,7 @@ class FCMService {
           .then((token) {
             if (token != null && token.isNotEmpty) {
               if (kDebugMode) {
-                debugPrint("📱 [FCMService] FCM Token: ${_redactToken(token)}");
+                debugPrint("[FCMService] FCM Token: ${_redactToken(token)}");
               }
               registerTokenWithBackend(token);
             }
@@ -436,7 +436,7 @@ class FCMService {
       _onTokenRefreshSub = messaging.onTokenRefresh.listen((newToken) {
         if (kDebugMode) {
           debugPrint(
-            "🔄 [FCMService] FCM Token refreshed: ${_redactToken(newToken)}",
+            "[FCMService] FCM Token refreshed: ${_redactToken(newToken)}",
           );
         }
         registerTokenWithBackend(newToken);
@@ -448,7 +448,7 @@ class FCMService {
       });
     } catch (e) {
       _initialized = false;
-      debugPrint("❌ [FCMService] Error initializing FCMService: $e");
+      debugPrint("[FCMService] Error initializing FCMService: $e");
     }
   }
 
@@ -471,7 +471,7 @@ class FCMService {
     }
 
     if (nav == null) {
-      debugPrint("⚠️ [FCMService] NavigatorState not ready yet for deep link");
+      debugPrint("[FCMService] NavigatorState not ready yet for deep link");
       return;
     }
 
@@ -534,7 +534,7 @@ class FCMService {
     }
 
     debugPrint(
-      "🧭 [FCMService] Navigating for type: $type, screen: $screen, relType: $relType",
+      "[FCMService] Navigating for type: $type, screen: $screen, relType: $relType",
     );
 
     // 1. Feedback & Remarks

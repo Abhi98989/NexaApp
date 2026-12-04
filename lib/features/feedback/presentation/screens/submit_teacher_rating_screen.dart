@@ -428,13 +428,27 @@ class _SubmitTeacherRatingScreenState extends State<SubmitTeacherRatingScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: _buildCategoryBtn('COMPLIMENT', '⭐ Compliment'),
+                    child: _buildCategoryBtn(
+                      'COMPLIMENT',
+                      'Compliment',
+                      Icons.star_rounded,
+                    ),
                   ),
                   const SizedBox(width: 6),
-                  Expanded(child: _buildCategoryBtn('FEEDBACK', '💡 Feedback')),
+                  Expanded(
+                    child: _buildCategoryBtn(
+                      'FEEDBACK',
+                      'Feedback',
+                      Icons.lightbulb_outline_rounded,
+                    ),
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: _buildCategoryBtn('COMPLAINT', '⚠️ Complaint'),
+                    child: _buildCategoryBtn(
+                      'COMPLAINT',
+                      'Complaint',
+                      Icons.warning_amber_rounded,
+                    ),
                   ),
                 ],
               ),
@@ -806,8 +820,11 @@ class _SubmitTeacherRatingScreenState extends State<SubmitTeacherRatingScreen> {
     );
   }
 
-  Widget _buildCategoryBtn(String key, String label) {
+  Widget _buildCategoryBtn(String key, String label, IconData icon) {
     final isSelected = _category == key;
+    final fgColor = isSelected
+        ? Colors.white
+        : Colors.black.withValues(alpha: 0.7);
     return GestureDetector(
       onTap: () => setState(() => _category = key),
       child: Container(
@@ -820,15 +837,20 @@ class _SubmitTeacherRatingScreenState extends State<SubmitTeacherRatingScreen> {
             color: isSelected ? AppColors.deepForest : AppColors.border,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-            color: isSelected
-                ? Colors.white
-                : Colors.black.withValues(alpha: 0.7),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: fgColor),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                color: fgColor,
+              ),
+            ),
+          ],
         ),
       ),
     );

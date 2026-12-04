@@ -2558,7 +2558,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '🎉 Available at desk! Please pick up by ${_formatDate(r.holdExpiresAt)}',
+                            'Available at desk! Please pick up by ${_formatDate(r.holdExpiresAt)}',
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,

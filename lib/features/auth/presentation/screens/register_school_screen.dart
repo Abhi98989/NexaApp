@@ -97,7 +97,7 @@ class _RegisterSchoolScreenState extends State<RegisterSchoolScreen> {
               ),
               const SizedBox(height: 16),
               const Text(
-                "Register Your School 🏫",
+                "Register Your School",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.deepForest,

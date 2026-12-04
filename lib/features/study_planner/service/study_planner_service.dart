@@ -195,7 +195,7 @@ class StudyPlannerService {
 
       await _notifications.show(
         id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-        title: '⏰ Focus Session Complete!',
+        title: 'Focus Session Complete!',
         body:
             'Great job! You completed $durationMinutes minutes of focused study$subjectText.',
         notificationDetails: notificationDetails,
