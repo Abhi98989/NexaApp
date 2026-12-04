@@ -708,12 +708,22 @@ class FCMService {
       return;
     }
 
-    // 12. Notices & Circulars & Announcements
+    // 12. Platform / Push-Only Alerts -> open Notifications (NOT Notice Feed)
+    if (screen.contains('notification') ||
+        type == 'PLATFORM_ALERT' ||
+        type == 'ALERT' ||
+        relType == 'PLATFORM_BROADCAST') {
+      if (!fromNotificationsScreen) {
+        nav.pushNamed(AppRouter.notifications);
+      }
+      return;
+    }
+
+    // 13. Notices & Circulars & Announcements
     if (screen.contains('notice') ||
         type.contains('NOTICE') ||
         type.contains('CIRCULAR') ||
         type.contains('ANNOUNCEMENT') ||
-        type.contains('ALERT') ||
         relType == 'NOTICE' ||
         title.contains('notice')) {
       nav.pushNamed(AppRouter.noticeFeed);
