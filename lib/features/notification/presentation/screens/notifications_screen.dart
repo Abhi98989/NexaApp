@@ -2,11 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
-import 'package:sikshya_nexa/core/router/app_router.dart';
-import 'package:sikshya_nexa/features/auth/provider/auth_provider.dart';
-import 'package:sikshya_nexa/features/chat/presentation/screens/chat_list_screen.dart';
-import 'package:sikshya_nexa/features/chat/presentation/screens/chat_detail_screen.dart';
-import 'package:sikshya_nexa/shared/enums/user_role.dart';
+import 'package:sikshya_nexa/core/services/fcm_service.dart';
 import '../../model/notification_model.dart';
 import '../../provider/notification_provider.dart';
 import '../widgets/notification_detail_sheet.dart';
@@ -14,7 +10,6 @@ import '../widgets/notification_tile.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
-
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
@@ -59,169 +54,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _navigateToTarget(BuildContext context, NotificationModel notif) {
-    final auth = Provider.of<AuthProvider>(context, listen: false);
-    final userRole = auth.userRole;
-    final isStaff =
-        userRole == UserRole.teacher ||
-        userRole == UserRole.schoolAdmin ||
-        userRole == UserRole.superAdmin;
-    final isTeacher = userRole == UserRole.teacher;
-    final currentUserId = auth.currentUser?.id ?? '';
-
-    final t = notif.type.toLowerCase();
-    final relType = (notif.relatedEntityType ?? '').toLowerCase();
-    final cleanT = notif.cleanTitle.toLowerCase();
-    final msg = notif.targetText.toLowerCase();
-
-    // 1. Feedback & Remarks
-    if (t.contains('feedback') ||
-        relType.contains('feedback') ||
-        cleanT.contains('teacher remark') ||
-        cleanT.contains('feedback') ||
-        msg.contains('feedback')) {
-      Navigator.pushNamed(
-        context,
-        AppRouter.feedbackList,
-        arguments: isTeacher,
-      );
-      return;
-    }
-
-    // 2. Chat & Direct Messages
-    if (t.contains('chat') ||
-        t.contains('message') ||
-        relType.contains('chat')) {
-      final conversationId = notif.relatedEntityId;
-      if (conversationId != null && conversationId.isNotEmpty) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChatDetailScreen(
-              roomId: conversationId,
-              roomTitle: notif.actorName,
-              partnerAvatar: notif.actorAvatarUrl,
-              currentUserId: currentUserId,
-            ),
-          ),
-        );
-      } else {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChatListScreen(currentUserId: currentUserId),
-          ),
-        );
-      }
-      return;
-    }
-
-    // 3. Exams, Admit Cards, Routines, Results
-    if (t.contains('exam') ||
-        relType.contains('exam') ||
-        t.contains('grade') ||
-        t.contains('result') ||
-        t.contains('admit') ||
-        cleanT.contains('exam') ||
-        cleanT.contains('admit') ||
-        cleanT.contains('routine') ||
-        cleanT.contains('result')) {
-      final initialTab = (t.contains('admit') || cleanT.contains('admit'))
-          ? 1
-          : (t.contains('result') ||
-                cleanT.contains('result') ||
-                t.contains('grade'))
-          ? 2
-          : 0;
-      Navigator.pushNamed(
-        context,
-        isStaff ? AppRouter.examModule : AppRouter.studentExams,
-        arguments: {'initialTabIndex': initialTab},
-      );
-      return;
-    }
-
-    // 4. Meetings & Live Classes
-    if (t.contains('meeting') ||
-        t.contains('live') ||
-        relType.contains('meeting') ||
-        cleanT.contains('meeting')) {
-      Navigator.pushNamed(
-        context,
-        AppRouter.meetings,
-        arguments: {'userId': currentUserId, 'canSchedule': isStaff},
-      );
-      return;
-    }
-
-    // 5. Homework & Assignments
-    if (t.contains('assignment') ||
-        t.contains('homework') ||
-        relType.contains('assignment') ||
-        relType.contains('homework') ||
-        cleanT.contains('assignment') ||
-        cleanT.contains('homework')) {
-      Navigator.pushNamed(
-        context,
-        isStaff ? AppRouter.homework : AppRouter.studentAssignments,
-      );
-      return;
-    }
-
-    // 6. Attendance
-    if (t.contains('attendance') ||
-        relType.contains('attendance') ||
-        cleanT.contains('attendance')) {
-      Navigator.pushNamed(
-        context,
-        isStaff ? AppRouter.attendance : AppRouter.studentAttendance,
-      );
-      return;
-    }
-
-    // 7. Leave Requests & Approvals
-    if (t.contains('leave') ||
-        relType.contains('leave') ||
-        cleanT.contains('leave')) {
-      Navigator.pushNamed(
-        context,
-        isStaff ? AppRouter.manageLeave : AppRouter.leaveHistory,
-      );
-      return;
-    }
-
-    // 8. Fees & Invoices
-    if (t.contains('fee') ||
-        t.contains('invoice') ||
-        t.contains('payment') ||
-        relType.contains('fee') ||
-        cleanT.contains('fee')) {
-      Navigator.pushNamed(context, AppRouter.studentFees);
-      return;
-    }
-
-    // 9. Library & Books
-    if (t.contains('library') ||
-        t.contains('book') ||
-        relType.contains('library') ||
-        cleanT.contains('library') ||
-        cleanT.contains('book')) {
-      Navigator.pushNamed(context, AppRouter.library);
-      return;
-    }
-
-    // 10. Notices, Circulars, Alerts
-    if (t.contains('notice') ||
-        t.contains('announcement') ||
-        t.contains('circular') ||
-        t.contains('alert') ||
-        relType.contains('notice') ||
-        cleanT.contains('notice')) {
-      Navigator.pushNamed(context, AppRouter.noticeFeed);
-      return;
-    }
-
-    // Default: Notice Feed
-    Navigator.pushNamed(context, AppRouter.noticeFeed);
+    FCMService.handleNotificationNavigation({
+      'type': notif.type,
+      'related_entity_type': notif.relatedEntityType ?? '',
+      'related_entity_id': notif.relatedEntityId ?? '',
+      'conversation_id': notif.relatedEntityId ?? '',
+      'title': notif.cleanTitle,
+      'actor_name': notif.actorName,
+      'actor_avatar_url': notif.actorAvatarUrl,
+    }, fromNotificationsScreen: true);
   }
 
   void _openDetailSheet(NotificationModel notif, int globalIndex) {

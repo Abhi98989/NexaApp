@@ -455,13 +455,16 @@ class FCMService {
     }
   }
 
-  /// Handles deep link navigation when clicking a push notification
-  static void handleNotificationNavigation(Map<String, dynamic> data) {
+  /// Handles deep link navigation when clicking a push notification or in-app notification row
+  static void handleNotificationNavigation(
+    Map<String, dynamic> data, {
+    bool fromNotificationsScreen = false,
+  }) {
     final nav = appNavigatorKey.currentState;
     final navContext = appNavigatorKey.currentContext;
 
     // Refresh notifications list & badge count
-    if (navContext != null) {
+    if (navContext != null && !fromNotificationsScreen) {
       try {
         Provider.of<NotificationProvider>(
           navContext,
@@ -495,13 +498,18 @@ class FCMService {
     final senderName =
         data['senderName']?.toString() ??
         data['sender_name']?.toString() ??
+        data['actor_name']?.toString() ??
         'Chat';
     final senderAvatar =
-        data['senderAvatar']?.toString() ?? data['sender_avatar']?.toString();
+        data['senderAvatar']?.toString() ??
+        data['sender_avatar']?.toString() ??
+        data['actor_avatar_url']?.toString();
 
     UserRole userRole = UserRole.student;
+    bool isAdmin = false;
     bool isStaff = false;
     bool isTeacher = false;
+    bool isStudentOrParent = true;
     String currentUserId = '';
     if (navContext != null) {
       try {
@@ -511,11 +519,12 @@ class FCMService {
           return;
         }
         userRole = auth.userRole;
-        isStaff =
-            userRole == UserRole.teacher ||
-            userRole == UserRole.schoolAdmin ||
-            userRole == UserRole.superAdmin;
+        isAdmin =
+            userRole == UserRole.schoolAdmin || userRole == UserRole.superAdmin;
         isTeacher = userRole == UserRole.teacher;
+        isStaff = isAdmin || isTeacher;
+        isStudentOrParent =
+            userRole == UserRole.student || userRole == UserRole.parent;
         currentUserId = auth.currentUser?.id ?? '';
       } catch (e) {
         debugPrint('[FCMService] Auth lookup failed: $e');
@@ -533,7 +542,7 @@ class FCMService {
         relType == 'FEEDBACK' ||
         title.contains('teacher remark') ||
         title.contains('feedback')) {
-      nav.pushNamed(AppRouter.feedbackList, arguments: isTeacher);
+      nav.pushNamed(AppRouter.feedbackList, arguments: isStaff);
       return;
     }
 
@@ -541,7 +550,8 @@ class FCMService {
     if (screen == '/chat' ||
         type == 'CHAT_MESSAGE' ||
         type == 'CHAT' ||
-        relType == 'CHAT') {
+        relType == 'CHAT' ||
+        relType == 'CHAT_MESSAGE') {
       if (conversationId != null && conversationId.isNotEmpty) {
         nav.push(
           MaterialPageRoute(
@@ -618,9 +628,10 @@ class FCMService {
         type.contains('ATTENDANCE') ||
         relType.contains('ATTENDANCE') ||
         title.contains('attendance')) {
-      nav.pushNamed(
-        isStaff ? AppRouter.attendance : AppRouter.studentAttendance,
-      );
+      final targetRoute = isAdmin
+          ? AppRouter.adminAttendance
+          : (isTeacher ? AppRouter.attendance : AppRouter.studentAttendance);
+      nav.pushNamed(targetRoute);
       return;
     }
 
@@ -629,7 +640,7 @@ class FCMService {
         type.contains('LEAVE') ||
         relType.contains('LEAVE') ||
         title.contains('leave')) {
-      nav.pushNamed(isStaff ? AppRouter.manageLeave : AppRouter.leaveHistory);
+      nav.pushNamed(isAdmin ? AppRouter.manageLeave : AppRouter.leaveHistory);
       return;
     }
 
@@ -640,7 +651,11 @@ class FCMService {
         type.contains('PAYMENT') ||
         relType.contains('FEE') ||
         title.contains('fee')) {
-      nav.pushNamed(AppRouter.studentFees);
+      if (isStudentOrParent) {
+        nav.pushNamed(AppRouter.studentFees);
+      } else if (!fromNotificationsScreen) {
+        nav.pushNamed(AppRouter.notifications);
+      }
       return;
     }
 
@@ -655,19 +670,41 @@ class FCMService {
       return;
     }
 
-    // 10. Notices & Circulars & Announcements
+    // 10. Gallery & School Albums
+    if (screen.contains('gallery') ||
+        type.contains('GALLERY') ||
+        relType.contains('GALLERY') ||
+        title.contains('gallery') ||
+        title.contains('album')) {
+      nav.pushNamed(AppRouter.viewImage);
+      return;
+    }
+
+    // 11. Learning Resources & Study Materials
+    if (screen.contains('resource') ||
+        type.contains('RESOURCE') ||
+        relType.contains('RESOURCE') ||
+        title.contains('study material')) {
+      nav.pushNamed(AppRouter.resources);
+      return;
+    }
+
+    // 12. Notices & Circulars & Announcements
     if (screen.contains('notice') ||
         type.contains('NOTICE') ||
         type.contains('CIRCULAR') ||
         type.contains('ANNOUNCEMENT') ||
+        type.contains('ALERT') ||
         relType == 'NOTICE' ||
         title.contains('notice')) {
       nav.pushNamed(AppRouter.noticeFeed);
       return;
     }
 
-    // Default: Open Notifications screen
-    nav.pushNamed(AppRouter.notifications);
+    // Default fallback
+    nav.pushNamed(
+      fromNotificationsScreen ? AppRouter.noticeFeed : AppRouter.notifications,
+    );
   }
 
   /// Subscribe to native Firebase topic with topic sanitization and retry logic
