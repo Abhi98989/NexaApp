@@ -70,6 +70,7 @@ class NotificationDetailSheet extends StatelessWidget {
       return 'View Homework';
     }
     if (t.contains('fee') ||
+        t.contains('finance') ||
         t.contains('invoice') ||
         t.contains('payment') ||
         relType.contains('fee')) {
@@ -91,6 +92,20 @@ class NotificationDetailSheet extends StatelessWidget {
         t.contains('book') ||
         relType.contains('library')) {
       return 'View Library';
+    }
+    if (t.contains('timetable') ||
+        t.contains('substitution') ||
+        relType.contains('timetable') ||
+        cleanT.contains('proxy duty')) {
+      return 'View Timetable';
+    }
+    if (t.contains('gallery') ||
+        relType.contains('gallery') ||
+        cleanT.contains('album')) {
+      return 'View Gallery';
+    }
+    if (t.contains('resource') || relType.contains('resource')) {
+      return 'View Resources';
     }
     if (t.contains('chat') ||
         t.contains('message') ||

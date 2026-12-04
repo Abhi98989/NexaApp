@@ -522,7 +522,11 @@ class FCMService {
         isAdmin =
             userRole == UserRole.schoolAdmin || userRole == UserRole.superAdmin;
         isTeacher = userRole == UserRole.teacher;
-        isStaff = isAdmin || isTeacher;
+        isStaff =
+            isAdmin ||
+            isTeacher ||
+            userRole == UserRole.librarian ||
+            userRole == UserRole.accountant;
         isStudentOrParent =
             userRole == UserRole.student || userRole == UserRole.parent;
         currentUserId = auth.currentUser?.id ?? '';
@@ -582,12 +586,12 @@ class FCMService {
         title.contains('routine') ||
         title.contains('result')) {
       final initialTab =
-          (type == 'EXAM_DOCUMENT' ||
+          (type.contains('EXAM_DOCUMENT') ||
               data['documentType'] == 'ADMIT_CARD' ||
               data['tab'] == 'admit_card' ||
               title.contains('admit'))
           ? 1
-          : (type == 'EXAM_RESULTS' || title.contains('result') ? 2 : 0);
+          : (type.contains('EXAM_RESULT') || title.contains('result') ? 2 : 0);
       nav.pushNamed(
         isStaff ? AppRouter.examModule : AppRouter.studentExams,
         arguments: {'initialTabIndex': initialTab},
@@ -630,7 +634,7 @@ class FCMService {
         title.contains('attendance')) {
       final targetRoute = isAdmin
           ? AppRouter.adminAttendance
-          : (isTeacher ? AppRouter.attendance : AppRouter.studentAttendance);
+          : (isStaff ? AppRouter.attendance : AppRouter.studentAttendance);
       nav.pushNamed(targetRoute);
       return;
     }
@@ -640,13 +644,15 @@ class FCMService {
         type.contains('LEAVE') ||
         relType.contains('LEAVE') ||
         title.contains('leave')) {
-      nav.pushNamed(isAdmin ? AppRouter.manageLeave : AppRouter.leaveHistory);
+      final openManage = isAdmin || (isTeacher && type.contains('REQUEST'));
+      nav.pushNamed(openManage ? AppRouter.manageLeave : AppRouter.leaveHistory);
       return;
     }
 
     // 8. Fees & Invoices
     if (screen.contains('fee') ||
         type.contains('FEE') ||
+        type.contains('FINANCE') ||
         type.contains('INVOICE') ||
         type.contains('PAYMENT') ||
         relType.contains('FEE') ||
@@ -667,6 +673,19 @@ class FCMService {
         title.contains('book') ||
         title.contains('library')) {
       nav.pushNamed(AppRouter.library);
+      return;
+    }
+
+    // 10. Timetable & Proxy Substitutions
+    if (screen.contains('timetable') ||
+        type.contains('TIMETABLE') ||
+        type.contains('SUBSTITUTION') ||
+        relType.contains('TIMETABLE') ||
+        title.contains('proxy duty') ||
+        title.contains('timetable')) {
+      nav.pushNamed(
+        isStaff ? AppRouter.teacherTimetable : AppRouter.studentTimetable,
+      );
       return;
     }
 

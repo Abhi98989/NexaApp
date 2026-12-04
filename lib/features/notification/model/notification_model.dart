@@ -244,13 +244,24 @@ class NotificationModel {
     if (t.contains('assignment') || t.contains('homework')) {
       return Icons.assignment_rounded;
     }
-    if (t.contains('fee') || t.contains('invoice') || t.contains('payment')) {
+    if (t.contains('fee') ||
+        t.contains('finance') ||
+        t.contains('invoice') ||
+        t.contains('payment')) {
       return Icons.receipt_long_rounded;
     }
     if (t.contains('exam') || t.contains('grade') || t.contains('result')) {
       return Icons.school_rounded;
     }
     if (t.contains('leave')) return Icons.event_busy_rounded;
+    if (t.contains('library') || t.contains('book')) {
+      return Icons.menu_book_rounded;
+    }
+    if (t.contains('timetable') || t.contains('substitution')) {
+      return Icons.schedule_rounded;
+    }
+    if (t.contains('gallery')) return Icons.photo_library_rounded;
+    if (t.contains('resource')) return Icons.folder_open_rounded;
     if (t.contains('chat') || t.contains('message')) {
       return Icons.chat_bubble_rounded;
     }
@@ -281,13 +292,22 @@ class NotificationModel {
     }
     if (t.contains('attendance')) return 'Attendance';
     if (t.contains('assignment') || t.contains('homework')) return 'Homework';
-    if (t.contains('fee') || t.contains('invoice') || t.contains('payment')) {
+    if (t.contains('fee') ||
+        t.contains('finance') ||
+        t.contains('invoice') ||
+        t.contains('payment')) {
       return 'Fees';
     }
     if (t.contains('exam') || t.contains('grade') || t.contains('result')) {
       return 'Exam';
     }
     if (t.contains('leave')) return 'Leave';
+    if (t.contains('library') || t.contains('book')) return 'Library';
+    if (t.contains('timetable') || t.contains('substitution')) {
+      return 'Timetable';
+    }
+    if (t.contains('gallery')) return 'Gallery';
+    if (t.contains('resource')) return 'Resource';
     if (t.contains('chat') || t.contains('message')) return 'Chat';
     if (t.contains('urgent') ||
         t.contains('emergency') ||
@@ -316,7 +336,7 @@ class NotificationModel {
         t.contains('alert')) {
       return const Color(0xFFDC2626); // Alert Red
     }
-    if (t.contains('fee') || t.contains('payment')) {
+    if (t.contains('fee') || t.contains('finance') || t.contains('payment')) {
       return const Color(0xFF059669); // Emerald
     }
     if (t.contains('meeting')) {
@@ -333,6 +353,18 @@ class NotificationModel {
     }
     if (t.contains('leave')) {
       return const Color(0xFF0D9488); // Teal
+    }
+    if (t.contains('library') || t.contains('book')) {
+      return const Color(0xFFD97706); // Amber
+    }
+    if (t.contains('timetable') || t.contains('substitution')) {
+      return const Color(0xFFEA580C); // Orange
+    }
+    if (t.contains('gallery')) {
+      return const Color(0xFFDB2777); // Pink
+    }
+    if (t.contains('resource')) {
+      return const Color(0xFF0891B2); // Cyan
     }
     if (t.contains('chat')) {
       return const Color(0xFF0284C7); // Sky
