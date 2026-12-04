@@ -52,6 +52,7 @@ class FCMService {
         });
     return _firebaseInitFuture!;
   }
+
   static StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
   static StreamSubscription<String>? _onTokenRefreshSub;
   static OverlayEntry? _activeBannerEntry;
@@ -360,11 +361,7 @@ class FCMService {
           final deterministicId = collapseTag.hashCode & 0x7fffffff;
 
           // Show smooth in-app foreground banner
-          _showForegroundBanner(
-            title: title,
-            body: body,
-            data: message.data,
-          );
+          _showForegroundBanner(title: title, body: body, data: message.data);
 
           _localNotifications.show(
             id: deterministicId,
@@ -645,7 +642,9 @@ class FCMService {
         relType.contains('LEAVE') ||
         title.contains('leave')) {
       final openManage = isAdmin || (isTeacher && type.contains('REQUEST'));
-      nav.pushNamed(openManage ? AppRouter.manageLeave : AppRouter.leaveHistory);
+      nav.pushNamed(
+        openManage ? AppRouter.manageLeave : AppRouter.leaveHistory,
+      );
       return;
     }
 
@@ -740,9 +739,7 @@ class FCMService {
         await FirebaseMessaging.instance
             .subscribeToTopic(sanitizedTopic)
             .timeout(const Duration(seconds: 10));
-        debugPrint(
-          "[FCMService] Subscribed to native topic: $sanitizedTopic",
-        );
+        debugPrint("[FCMService] Subscribed to native topic: $sanitizedTopic");
         return;
       } catch (e) {
         if (attempt == 2) {
@@ -819,9 +816,10 @@ class FCMService {
   static Future<void> unregisterTokenFromBackend() async {
     try {
       if (!await ensureFirebaseReady()) return;
-      final fcmToken = await FirebaseMessaging.instance
-          .getToken()
-          .timeout(const Duration(seconds: 3), onTimeout: () => null);
+      final fcmToken = await FirebaseMessaging.instance.getToken().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => null,
+      );
       if (fcmToken == null || fcmToken.isEmpty) return;
       await THttpHelper()
           .delete(
