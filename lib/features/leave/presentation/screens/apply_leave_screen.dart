@@ -1,9 +1,7 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/widgets/app_snackbar.dart';
-import '../../../../core/utils/date_formatter.dart';
 import '../../../../shared/enums/user_role.dart';
 import '../../../auth/provider/auth_provider.dart';
 import '../../model/leave_model.dart';
@@ -11,9 +9,8 @@ import '../../provider/leave_provider.dart';
 
 class ApplyLeaveScreen extends StatefulWidget {
   final String? userId;
-  final LeaveModel? initialLeave;
 
-  const ApplyLeaveScreen({super.key, this.userId, this.initialLeave});
+  const ApplyLeaveScreen({super.key, this.userId});
 
   @override
   State<ApplyLeaveScreen> createState() => _ApplyLeaveScreenState();
@@ -28,38 +25,38 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   DateTime? _endDate;
   bool _isUrgent = false;
 
-  bool get _isEditing => widget.initialLeave != null;
-
   @override
   void initState() {
     super.initState();
-    if (_isEditing) {
-      final leave = widget.initialLeave!;
-      _reasonController.text = leave.reason;
-      _startDate = leave.startDate;
-      _endDate = leave.endDate;
-      _selectedLeaveType = leave.leaveType;
-      _isUrgent = leave.isUrgent;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final isStudent =
-          context.read<AuthProvider>().userRole == UserRole.student;
-      final provider = context.read<LeaveProvider>();
-      provider.loadCategories(isStudent).then((_) {
-        if (!_isEditing && provider.categories.isNotEmpty && mounted) {
-          setState(() {
-            _selectedLeaveType = provider.categories.first;
-          });
-        }
-      });
-    });
+    final isStudent = context.read<AuthProvider>().userRole == UserRole.student;
+    _selectedLeaveType = isStudent ? 'Sick Leave' : 'Sick Leave';
   }
 
   @override
   void dispose() {
     _reasonController.dispose();
     super.dispose();
+  }
+
+  List<String> _getLeaveCategories(bool isStudent) {
+    if (isStudent) {
+      return [
+        'Sick Leave',
+        'Medical / Doctor Appointment',
+        'Family Event',
+        'Emergency Leave',
+        'Religious / Festival',
+        'Other',
+      ];
+    } else {
+      return [
+        'Sick Leave',
+        'Casual / Work Leave',
+        'Medical / Emergency',
+        'Maternity / Paternity',
+        'Other',
+      ];
+    }
   }
 
   int get _calculatedDays {
@@ -76,13 +73,13 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: now.subtract(const Duration(days: 30)),
+      firstDate: now.subtract(const Duration(days: 7)),
       lastDate: now.add(const Duration(days: 365)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: AppColors.tealDark,
+              primary: AppColors.deepForest,
               onPrimary: Colors.white,
               onSurface: AppColors.deepForest,
             ),
@@ -112,48 +109,50 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   void _submitLeave() async {
     if (!_formKey.currentState!.validate()) return;
     if (_startDate == null || _endDate == null) {
-      AppSnackbar.showError(context, 'Please select both start and end dates.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select both start and end dates.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
       return;
     }
 
     final isStudent = context.read<AuthProvider>().userRole == UserRole.student;
 
-    final leaveData = LeaveModel(
-      id: _isEditing ? widget.initialLeave!.id : '',
+    final newLeave = LeaveModel(
+      id: '',
       reason: _reasonController.text.trim(),
       startDate: _startDate!,
       endDate: _endDate!,
       totalDays: _calculatedDays,
-      status: _isEditing ? widget.initialLeave!.status : 'PENDING',
+      status: 'PENDING',
       leaveType: _selectedLeaveType,
-      appliedOn: _isEditing ? widget.initialLeave!.appliedOn : DateTime.now(),
+      appliedOn: DateTime.now(),
       isUrgent: _isUrgent,
-      attachmentUrl: widget.initialLeave?.attachmentUrl,
     );
 
     final provider = context.read<LeaveProvider>();
-    final success = _isEditing
-        ? await provider.updateLeave(leaveData, isStudent)
-        : await provider.applyLeave(leaveData, isStudent);
+    final success = await provider.applyLeave(newLeave, isStudent);
 
     if (success && mounted) {
-      AppSnackbar.showSuccess(
-        context,
-        _isEditing
-            ? 'Leave request updated successfully!'
-            : (isStudent
-                  ? 'Leave request submitted to your Class Teacher & Administration!'
-                  : 'Leave application submitted to School Administration!'),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isStudent
+                ? 'Leave request submitted to your Class Teacher & Administration!'
+                : 'Leave application submitted to School Administration!',
+          ),
+          backgroundColor: AppColors.deepForest,
+        ),
       );
-      Navigator.pop(context, true);
+      Navigator.pop(context);
     } else if (mounted) {
-      final errorMsg = provider.errorMessage;
-      AppSnackbar.showError(
-        context,
-        errorMsg ??
-            (_isEditing
-                ? 'Failed to update leave. Please ensure it is still pending.'
-                : 'Failed to submit leave. Please try again.'),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to submit leave. Please try again.'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     }
   }
@@ -162,48 +161,21 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   Widget build(BuildContext context) {
     final role = context.watch<AuthProvider>().userRole;
     final isStudent = role == UserRole.student;
-    final leaveProvider = context.watch<LeaveProvider>();
-    final categories = leaveProvider.categories.isNotEmpty
-        ? leaveProvider.categories
-        : (isStudent
-              ? [
-                  'Sick Leave',
-                  'Medical / Doctor Appointment',
-                  'Family Event',
-                  'Emergency Leave',
-                  'Religious / Festival',
-                  'Other',
-                ]
-              : [
-                  'Sick Leave',
-                  'Casual / Work Leave',
-                  'Medical / Emergency',
-                  'Maternity / Paternity',
-                  'Festival / Religious',
-                  'Other',
-                ]);
-
-    if (!categories.contains(_selectedLeaveType) &&
-        categories.isNotEmpty &&
-        !_isEditing) {
-      _selectedLeaveType = categories.first;
-    }
-
-    final isSubmitting = leaveProvider.isSubmitting;
+    final categories = _getLeaveCategories(isStudent);
+    final isSubmitting = context.watch<LeaveProvider>().isLoading;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cream,
       appBar: AppBar(
-        title: Text(
-          _isEditing ? 'Edit Leave Request' : 'Apply for Leave',
-          style: const TextStyle(
+        title: const Text(
+          'Apply for Leave',
+          style: TextStyle(
             color: AppColors.deepForest,
             fontWeight: FontWeight.w900,
-            fontSize: 19,
-            letterSpacing: 0,
+            fontSize: 18,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.cream,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
@@ -215,7 +187,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(18.0),
+        padding: const EdgeInsets.all(20.0),
         child: Form(
           key: _formKey,
           child: Column(
@@ -226,36 +198,34 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppColors.tealDark.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
+                        color: AppColors.deepForest.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        _isEditing
-                            ? Icons.edit_note_rounded
-                            : Icons.info_outline_rounded,
-                        color: AppColors.tealDark,
+                      child: const Icon(
+                        Icons.info_outline_rounded,
+                        color: AppColors.deepForest,
                         size: 22,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        _isEditing
-                            ? 'Editing your pending leave application. Saved changes will update your request.'
-                            : (isStudent
-                                  ? 'Your leave request will be routed directly to your Class Teacher & Administration.'
-                                  : 'Your staff leave request will be sent to Administration for review.'),
+                        isStudent
+                            ? 'Your leave request will be routed directly to your Class Teacher & Administration.'
+                            : 'Your staff leave request will be sent to the School Administration for approval.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.deepForest.withValues(alpha: 0.85),
+                          color: AppColors.deepForest.withValues(alpha: 0.8),
                           height: 1.4,
                         ),
                       ),
@@ -263,7 +233,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
               // Category Selector
               const Text(
@@ -279,15 +249,14 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: categories.contains(_selectedLeaveType)
-                        ? _selectedLeaveType
-                        : null,
-                    hint: Text(_selectedLeaveType),
+                    value: _selectedLeaveType,
                     isExpanded: true,
                     icon: const Icon(
                       Icons.keyboard_arrow_down_rounded,
@@ -299,7 +268,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                         child: Text(
                           type,
                           style: const TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: Colors.black87,
                           ),
@@ -314,9 +283,9 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
-              // Date Selection Cards with Dual AD & BS Dates
+              // Date Selection Cards
               const Text(
                 'Leave Duration',
                 style: TextStyle(
@@ -347,18 +316,15 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               ),
 
               if (_startDate != null && _endDate != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                    horizontal: 12,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.tealDark.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: AppColors.tealDark.withValues(alpha: 0.2),
-                    ),
+                    color: AppColors.deepForest.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -366,28 +332,28 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                       const Text(
                         'Total Leave Duration:',
                         style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.deepForest,
                         ),
                       ),
                       Text(
                         '$_calculatedDays Day${_calculatedDays > 1 ? "s" : ""}',
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w900,
-                          color: AppColors.tealDark,
+                          color: AppColors.deepForest,
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
               // Reason
               const Text(
-                'Reason for Leave',
+                'Reason & Notes',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -399,40 +365,43 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 controller: _reasonController,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  hintText:
-                      'Please state the detailed reason for your leave...',
-                  hintStyle: const TextStyle(
+                  hintText: 'Please detail the reason for requesting leave...',
+                  hintStyle: TextStyle(
                     fontSize: 13,
-                    color: Colors.black38,
+                    color: Colors.black.withValues(alpha: 0.3),
                   ),
-                  filled: true,
                   fillColor: Colors.white,
+                  filled: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.08),
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.08),
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(
-                      color: AppColors.tealDark,
+                      color: AppColors.deepForest,
                       width: 1.5,
                     ),
                   ),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
-                    return 'Please enter reason for leave';
+                    return 'Please enter a valid reason.';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
 
-              // Urgent Switch
+              // Urgent Checkbox
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -440,77 +409,68 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.priority_high_rounded,
-                            color: Colors.orange,
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Text(
-                          'Mark as Urgent / Priority',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.deepForest,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Switch(
+                    Checkbox(
                       value: _isUrgent,
-                      onChanged: (val) => setState(() => _isUrgent = val),
-                      activeThumbColor: AppColors.tealDark,
+                      activeColor: Colors.redAccent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      onChanged: (val) =>
+                          setState(() => _isUrgent = val ?? false),
+                    ),
+                    const SizedBox(width: 4),
+                    const Expanded(
+                      child: Text(
+                        'Mark as Urgent (Need rapid response)',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.deepForest,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 30),
 
-              // Submit / Update Button
-              ElevatedButton(
-                onPressed: isSubmitting ? null : _submitLeave,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.tealDark,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+              // Submit Button
+              SizedBox(
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: isSubmitting ? null : _submitLeave,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.deepForest,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
                   ),
-                  elevation: 0,
+                  child: isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Submit Leave Request',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
-                child: isSubmitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : Text(
-                        _isEditing
-                            ? 'Update Leave Request'
-                            : 'Submit Leave Request',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
               ),
             ],
           ),
@@ -526,17 +486,13 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: date != null
-                ? AppColors.tealDark.withValues(alpha: 0.4)
-                : AppColors.border,
-          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,7 +502,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: Colors.black.withValues(alpha: 0.45),
+                color: Colors.black.withValues(alpha: 0.4),
               ),
             ),
             const SizedBox(height: 6),
@@ -554,43 +510,22 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               children: [
                 const Icon(
                   Icons.calendar_today_rounded,
-                  size: 15,
-                  color: AppColors.tealDark,
+                  size: 16,
+                  color: AppColors.deepForest,
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    date != null
-                        ? DateFormat('dd MMM yyyy').format(date)
-                        : 'Select Date',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: date != null
-                          ? AppColors.deepForest
-                          : Colors.black38,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                const SizedBox(width: 8),
+                Text(
+                  date != null
+                      ? DateFormat('MMM dd, yyyy').format(date)
+                      : 'Select Date',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: date != null ? AppColors.deepForest : Colors.black38,
                   ),
                 ),
               ],
             ),
-            if (date != null) ...[
-              const SizedBox(height: 3),
-              Text(
-                NepaliDateHelper.formatBs(
-                  date,
-                  includeYear: true,
-                  appendBs: true,
-                ),
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.tealDark,
-                ),
-              ),
-            ],
           ],
         ),
       ),
