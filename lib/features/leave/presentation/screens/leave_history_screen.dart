@@ -167,6 +167,7 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen>
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
         ),
         onPressed: () async {
+          final leaveProvider = context.read<LeaveProvider>();
           final res = await Navigator.push(
             context,
             MaterialPageRoute(
@@ -174,7 +175,7 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen>
             ),
           );
           if (res == true && mounted) {
-            context.read<LeaveProvider>().loadLeaves(isStudent);
+            leaveProvider.loadLeaves(isStudent);
           }
         },
       ),

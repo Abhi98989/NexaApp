@@ -54,23 +54,27 @@ class AuthRepoImpl implements AuthRepo {
       final innerData = resData['data'] is Map<String, dynamic>
           ? resData['data'] as Map<String, dynamic>
           : resData;
-      final String? accessToken =
-          innerData['accessToken']?.toString() ??
+      final String? sessionToken =
           innerData['token']?.toString() ??
+          innerData['refreshToken']?.toString() ??
+          innerData['accessToken']?.toString() ??
           innerData['sessionToken']?.toString() ??
           innerData['jwt']?.toString() ??
           innerData['session']?.toString() ??
           innerData['nexa_session']?.toString() ??
-          resData['accessToken']?.toString() ??
-          resData['token']?.toString();
+          resData['token']?.toString() ??
+          resData['refreshToken']?.toString() ??
+          resData['accessToken']?.toString();
       final String? refreshToken =
           innerData['refreshToken']?.toString() ??
-          resData['refreshToken']?.toString();
+          innerData['token']?.toString() ??
+          resData['refreshToken']?.toString() ??
+          resData['token']?.toString();
 
-      if (accessToken != null && accessToken.isNotEmpty) {
-        await _storage.write('token', accessToken);
-        await _storage.write('nexa_access_token', accessToken);
-        await _storage.write('nexa_session', accessToken);
+      if (sessionToken != null && sessionToken.isNotEmpty) {
+        await _storage.write('token', sessionToken);
+        await _storage.write('nexa_access_token', sessionToken);
+        await _storage.write('nexa_session', sessionToken);
       }
       if (refreshToken != null && refreshToken.isNotEmpty) {
         await _storage.write('nexa_refresh_token', refreshToken);

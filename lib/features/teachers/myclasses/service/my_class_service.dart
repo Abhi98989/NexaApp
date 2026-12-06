@@ -24,7 +24,8 @@ class MyClassService {
           final classesList = resData['classes'];
           if (classesList is List) {
             return classesList
-                .map((c) => MyClassModel.fromJson(c as Map<String, dynamic>))
+                .whereType<Map>()
+                .map((c) => MyClassModel.fromJson(Map<String, dynamic>.from(c)))
                 .toList();
           }
         }

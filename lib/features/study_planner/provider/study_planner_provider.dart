@@ -96,18 +96,20 @@ class StudyPlannerProvider extends ChangeNotifier {
   // -------------------------------------------------------------
   // INITIALIZATION
   // -------------------------------------------------------------
+  bool _disposed = false;
+
   Future<void> init(String userId) async {
     if (_userId == userId && (_tasks.isNotEmpty || _notes.isNotEmpty)) return;
     _userId = userId;
     _isLoading = true;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
 
     _tasks = await _service.loadTasks(_userId);
     _notes = await _service.loadNotes(_userId);
     _sessions = await _service.loadSessions(_userId);
 
     _isLoading = false;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   // -------------------------------------------------------------
@@ -240,12 +242,17 @@ class StudyPlannerProvider extends ChangeNotifier {
   }
 
   void resumeFocusTimer() {
-    if (_focusRemainingSeconds <= 0) return;
+    if (_isTimerRunning || _focusRemainingSeconds <= 0) return;
+    _ticker?.cancel();
     _isTimerRunning = true;
     _isTimerPaused = false;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
 
     _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_disposed) {
+        timer.cancel();
+        return;
+      }
       if (_focusRemainingSeconds > 0) {
         _focusRemainingSeconds--;
         notifyListeners();
@@ -290,6 +297,7 @@ class StudyPlannerProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _ticker?.cancel();
     super.dispose();
   }

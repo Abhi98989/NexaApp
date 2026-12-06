@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:sikshya_nexa/core/constants/app_colors.dart';
@@ -409,9 +410,9 @@ class NotificationModel {
       return trimmed;
     }
     if (trimmed.startsWith('/')) {
-      return 'https://edu.thenexaedu.com$trimmed';
+      return '${ApiEndpoints.origin}$trimmed';
     }
-    return 'https://edu.thenexaedu.com/$trimmed';
+    return '${ApiEndpoints.origin}/$trimmed';
   }
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {

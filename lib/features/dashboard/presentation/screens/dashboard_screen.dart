@@ -39,11 +39,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final authProvider = Provider.of<AuthProvider>(context, listen: true);
-    final resolved = UserRole.fromString(authProvider.roleCode);
+    final resolved = authProvider.userRole;
     if (!_roleInitialized ||
         (_role != resolved &&
             (resolved != UserRole.student ||
-                authProvider.roleCode == 'STUDENT'))) {
+                authProvider.roleCode?.toUpperCase() == 'STUDENT'))) {
       _role = resolved;
       _roleInitialized = true;
     }
@@ -174,8 +174,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ];
       case UserRole.student:
       case UserRole.parent:
-      case UserRole.accountant:
-        // Default to student for these other roles for now
         return const [
           NavigationDestination(icon: Icon(Icons.home_filled), label: 'Home'),
           NavigationDestination(
@@ -216,9 +214,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<Widget> _buildScreensForRole() {
     final currentUserId = context.read<AuthProvider>().currentUser?.id ?? '';
     final isStudentRole =
-        _role == UserRole.student ||
-        _role == UserRole.parent ||
-        _role == UserRole.accountant;
+        _role == UserRole.student || _role == UserRole.parent;
 
     if (_role == UserRole.librarian) {
       return [

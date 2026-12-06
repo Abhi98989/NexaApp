@@ -364,12 +364,16 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Logout — wipes local session (unregistering FCM while token is still valid)
-  /// then notifies backend logout.
+  /// Logout — revokes server session while auth token is still intact,
+  /// then wipes local session storage.
   Future<void> logout() async {
     try {
+      try {
+        await _authRepo.logout();
+      } catch (_) {
+        // Proceed with local cleanup even if offline/server unreachable
+      }
       await SessionCleanupService.wipeAll();
-      await _authRepo.logout();
     } finally {
       _currentUser = null;
       _clearMessages();

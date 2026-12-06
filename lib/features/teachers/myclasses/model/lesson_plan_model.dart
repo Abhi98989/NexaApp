@@ -132,7 +132,8 @@ class LessonPlanChapterModel {
     final rawTopics = json['topics'];
     if (rawTopics is List) {
       parsedTopics = rawTopics
-          .map((t) => LessonPlanTopicModel.fromJson(t as Map<String, dynamic>))
+          .whereType<Map>()
+          .map((t) => LessonPlanTopicModel.fromJson(Map<String, dynamic>.from(t)))
           .toList();
     }
 

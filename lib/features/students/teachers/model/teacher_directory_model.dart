@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 class TeacherDirectoryItem {
   final String id;
   final String fullName;
@@ -70,7 +71,7 @@ class TeacherDirectoryItem {
     String avatar = rawAvatar.toString();
     if (avatar.isNotEmpty && !avatar.startsWith('http')) {
       if (!avatar.startsWith('/')) avatar = '/$avatar';
-      avatar = 'https://edu.thenexaedu.com$avatar';
+      avatar = '${ApiEndpoints.origin}$avatar';
     }
 
     final rawSubjects = json['subjects'];

@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 class ChatRoomModel {
   final String id;
   final String partnerUserId;
@@ -26,7 +27,7 @@ class ChatRoomModel {
     final str = raw.toString().trim();
     if (str.isEmpty || str == 'null') return null;
     if (str.startsWith('http://') || str.startsWith('https://')) return str;
-    return 'https://edu.thenexaedu.com${str.startsWith('/') ? '' : '/'}$str';
+    return '${ApiEndpoints.origin}${str.startsWith('/') ? '' : '/'}$str';
   }
 
   factory ChatRoomModel.fromJson(Map<String, dynamic> json) {

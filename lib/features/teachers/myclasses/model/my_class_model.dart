@@ -84,7 +84,8 @@ class MyClassModel {
     final rawPeriods = json['periods'];
     if (rawPeriods is List) {
       parsedPeriods = rawPeriods
-          .map((p) => PeriodModel.fromJson(p as Map<String, dynamic>))
+          .whereType<Map>()
+          .map((p) => PeriodModel.fromJson(Map<String, dynamic>.from(p)))
           .toList();
     }
 

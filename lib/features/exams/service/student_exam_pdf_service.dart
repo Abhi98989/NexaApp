@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,8 +33,8 @@ class StudentExamPdfService {
     final str = rawUrl.toString().trim();
     if (str.isEmpty || str == 'null' || str == 'N/A') return null;
     if (str.startsWith('http://') || str.startsWith('https://')) return str;
-    if (str.startsWith('/')) return 'https://edu.thenexaedu.com$str';
-    return 'https://edu.thenexaedu.com/$str';
+    if (str.startsWith('/')) return '${ApiEndpoints.origin}$str';
+    return '${ApiEndpoints.origin}/$str';
   }
 
   /// Downloads and caches an image provider with multiple fallbacks and auth headers.

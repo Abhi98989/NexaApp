@@ -83,18 +83,21 @@ class LocalStorage {
   }
 
   Future<void> clearAll() async {
-    final hasSeenOnboarding = _memoryCache['has_seen_onboarding'];
+    final preservedKeys = _memoryCache.entries
+        .where((e) =>
+            e.key == 'has_seen_onboarding' ||
+            e.key.startsWith('study_planner_'))
+        .toList();
     _memoryCache.clear();
+    for (final entry in preservedKeys) {
+      _memoryCache[entry.key] = entry.value;
+    }
     try {
       final p = await prefs;
-      await p.clear();
-      if (hasSeenOnboarding != null) {
-        _memoryCache['has_seen_onboarding'] = hasSeenOnboarding;
-        if (hasSeenOnboarding is bool) {
-          await p.setBool('has_seen_onboarding', hasSeenOnboarding);
-        } else {
-          await p.setString('has_seen_onboarding', hasSeenOnboarding.toString());
-        }
+      final keysToRemove = p.getKeys().where((k) =>
+          k != 'has_seen_onboarding' && !k.startsWith('study_planner_'));
+      for (final key in keysToRemove) {
+        await p.remove(key);
       }
     } catch (_) {}
   }

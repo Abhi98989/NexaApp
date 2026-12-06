@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/date_formatter.dart';
 import 'exam_models.dart';
@@ -37,9 +38,9 @@ String? _resolveImageUrl(dynamic rawUrl) {
     return str;
   }
   if (str.startsWith('/')) {
-    return 'https://edu.thenexaedu.com$str';
+    return '${ApiEndpoints.origin}$str';
   }
-  return 'https://edu.thenexaedu.com/$str';
+  return '${ApiEndpoints.origin}/$str';
 }
 
 class StudentProfileInfoModel {

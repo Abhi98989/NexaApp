@@ -230,9 +230,18 @@ class StudentAssignmentProvider extends ChangeNotifier {
           try {
             final uploadedData = await _service.uploadFile(path);
             processedAttachments.add(uploadedData);
-          } catch (_) {
-            // If offline, keep local path for later upload
-            processedAttachments.add(attachment);
+          } catch (uploadErr) {
+            final msg = uploadErr.toString().toLowerCase();
+            final isOfflineErr = msg.contains('no internet') ||
+                msg.contains('socketexception') ||
+                msg.contains('timeout') ||
+                msg.contains('network');
+            if (isOfflineErr) {
+              // If offline, keep local path for later upload via offline sync queue
+              processedAttachments.add(attachment);
+            } else {
+              rethrow;
+            }
           }
         } else if (path != null && path.startsWith('http')) {
           processedAttachments.add(attachment);

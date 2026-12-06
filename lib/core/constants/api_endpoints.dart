@@ -146,6 +146,7 @@ class ApiEndpoints {
 
   // File Storage Uploads
   static const fileUploadResource = '/files/resources';
+  static const fileUploadHomework = '/files/homework';
   static const uploadsBase = '/uploads';
 
   // Library LMS Endpoints

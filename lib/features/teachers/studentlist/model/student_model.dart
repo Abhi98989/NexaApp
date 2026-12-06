@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 class AssignedClassModel {
   final String id;
   final String name;
@@ -123,7 +124,7 @@ class TeacherStudentModel {
     String avatar = rawAvatar.toString().trim();
     if (avatar.isNotEmpty && !avatar.startsWith('http')) {
       if (!avatar.startsWith('/')) avatar = '/$avatar';
-      avatar = 'https://edu.thenexaedu.com$avatar';
+      avatar = '${ApiEndpoints.origin}$avatar';
     }
 
     final father = json['father_name']?.toString() ?? '';

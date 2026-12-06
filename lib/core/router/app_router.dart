@@ -184,6 +184,11 @@ class AppRouter {
     // automatically satisfy generic staff route guards; fine-grained access is enforced
     // by `_routePermissionGuards` via backend `permissions[]`.
     if (identical(allowedRoles, _staffRoles) && role.isStaffOrAdmin) return true;
+    if (identical(allowedRoles, _adminTeacherRoles) &&
+        role.isStaffOrAdmin &&
+        _routePermissionGuards.containsKey(routeName)) {
+      return true;
+    }
     if (identical(allowedRoles, _adminOnlyRoles) && role.isAdmin) return true;
     return false;
   }

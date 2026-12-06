@@ -102,9 +102,24 @@ class Institution {
 
   factory Institution.fromJson(Map<String, dynamic> json) {
     final role = (json["roleCode"] ?? json["role_code"] ?? json["role"] ?? json["accountType"] ?? "").toString().trim().toUpperCase();
-    final roleDisplay = role.contains("ADMIN")
-        ? "School Admin"
-        : (role.contains("TEACHER") ? "Teacher" : "Student");
+    final String roleDisplay;
+    if (role == "PLATFORM_USER" || role.contains("SUPER_ADMIN") || role.contains("SUPERADMIN")) {
+      roleDisplay = "Super Admin";
+    } else if (role.contains("ADMIN") || role.contains("PRINCIPAL")) {
+      roleDisplay = "School Admin";
+    } else if (role.contains("TEACHER")) {
+      roleDisplay = "Teacher";
+    } else if (role.contains("LIBRARIAN")) {
+      roleDisplay = "Librarian";
+    } else if (role.contains("ACCOUNTANT")) {
+      roleDisplay = "Accountant";
+    } else if (role.contains("PARENT") || role.contains("GUARDIAN")) {
+      roleDisplay = "Parent";
+    } else if (role.contains("STUDENT")) {
+      roleDisplay = "Student";
+    } else {
+      roleDisplay = role.isEmpty ? "User" : role.replaceAll("_", " ");
+    }
 
     return Institution(
       membershipId: (json["membershipId"] ?? json["membership_id"] ?? json["id"] ?? "").toString(),

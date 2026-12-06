@@ -57,8 +57,9 @@ class THttpHelper {
     final secure = SecureStorageService();
     final savedCookies = secure.read('saved_cookies');
     final token = [
-      secure.read('nexa_access_token'),
+      secure.read('nexa_refresh_token'),
       secure.read('token'),
+      secure.read('nexa_access_token'),
       secure.read('nexa_session'),
     ].firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null);
 
@@ -66,7 +67,7 @@ class THttpHelper {
     if (savedCookies != null && savedCookies.isNotEmpty) {
       cookieHeader = savedCookies;
     } else if (token != null) {
-      cookieHeader = 'nexa_access_token=$token; nexa_session=$token';
+      cookieHeader = 'nexa_refresh_token=$token; nexa_access_token=$token; nexa_session=$token';
     }
 
     if (token == null && cookieHeader.isEmpty) return null;
@@ -101,8 +102,9 @@ class THttpHelper {
     final savedCookies = includeAuth ? await readSecure('saved_cookies') : null;
     final token = includeAuth
         ? firstNonEmpty([
-            await readSecure('nexa_access_token'),
+            await readSecure('nexa_refresh_token'),
             await readSecure('token'),
+            await readSecure('nexa_access_token'),
             await readSecure('nexa_session'),
           ])
         : null;
@@ -111,7 +113,7 @@ class THttpHelper {
     if (savedCookies != null && savedCookies.isNotEmpty) {
       cookieHeader = savedCookies;
     } else if (token != null) {
-      cookieHeader = 'nexa_access_token=$token; nexa_session=$token';
+      cookieHeader = 'nexa_refresh_token=$token; nexa_access_token=$token; nexa_session=$token';
     }
 
     return {
@@ -246,14 +248,16 @@ class THttpHelper {
           final decoded = json.decode(res.body);
           final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
           final refreshedToken = data is Map
-              ? (data['accessToken'] ?? data['token'])?.toString()
+              ? (data['token'] ?? data['refreshToken'] ?? data['accessToken'])
+                  ?.toString()
               : null;
           final newRefreshToken = data is Map
-              ? data['refreshToken']?.toString()
+              ? (data['refreshToken'] ?? data['token'])?.toString()
               : null;
           if (refreshedToken != null && refreshedToken.isNotEmpty) {
             await _secureStorage.write('token', refreshedToken);
             await _secureStorage.write('nexa_access_token', refreshedToken);
+            await _secureStorage.write('nexa_session', refreshedToken);
           }
           if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
             await _secureStorage.write('nexa_refresh_token', newRefreshToken);
@@ -344,6 +348,7 @@ class THttpHelper {
     String endpoint,
     String filePath, {
     String fieldName = 'file',
+    Map<String, String>? fields,
   }) async {
     try {
       final url = await buildUrl(endpoint);
@@ -357,6 +362,9 @@ class THttpHelper {
 
       final request = http.MultipartRequest('POST', Uri.parse(url));
       request.headers.addAll(rawHeaders);
+      if (fields != null && fields.isNotEmpty) {
+        request.fields.addAll(fields);
+      }
       request.files.add(await http.MultipartFile.fromPath(fieldName, filePath));
 
       var streamedResponse = await request.send().timeout(
@@ -377,6 +385,9 @@ class THttpHelper {
           retryHeaders.remove('Content-Type');
           final retryRequest = http.MultipartRequest('POST', Uri.parse(url));
           retryRequest.headers.addAll(retryHeaders);
+          if (fields != null && fields.isNotEmpty) {
+            retryRequest.fields.addAll(fields);
+          }
           retryRequest.files.add(
             await http.MultipartFile.fromPath(fieldName, filePath),
           );

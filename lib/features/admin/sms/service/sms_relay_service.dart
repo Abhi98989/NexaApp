@@ -19,9 +19,11 @@ class SmsRelayService {
     try {
       final res = await _http.get('/platform/sms/packages');
       if (res.isSuccess && res.data != null && res.data is Map) {
-        return SmsPackageUsageModel.fromJson(
-          Map<String, dynamic>.from(res.data as Map),
-        );
+        final root = Map<String, dynamic>.from(res.data as Map);
+        final payload = root['data'] is Map
+            ? Map<String, dynamic>.from(root['data'] as Map)
+            : root;
+        return SmsPackageUsageModel.fromJson(payload);
       }
     } catch (e) {
       debugPrint('[SmsRelayService] Error fetching SIM usage: $e');

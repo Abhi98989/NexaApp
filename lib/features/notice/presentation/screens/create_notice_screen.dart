@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -681,7 +682,7 @@ class _CreateNoticeScreenState extends State<CreateNoticeScreen> {
                                                     'http',
                                                   )
                                                   ? _existingImageUrl!
-                                                  : 'https://edu.thenexaedu.com${_existingImageUrl!.startsWith('/') ? '' : '/'}$_existingImageUrl',
+                                                  : '${ApiEndpoints.origin}${_existingImageUrl!.startsWith('/') ? '' : '/'}$_existingImageUrl',
                                               width: 38,
                                               height: 38,
                                               fit: BoxFit.cover,

@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'institution_profile_model.dart';
 
 class StudentProfileModel {
@@ -303,7 +304,7 @@ class StudentProfileModel {
         final trimmed = raw?.trim();
         if (trimmed != null && trimmed.isNotEmpty) {
           if (!trimmed.startsWith('http')) {
-            return 'https://edu.thenexaedu.com${trimmed.startsWith('/') ? '' : '/'}$trimmed';
+            return '${ApiEndpoints.origin}${trimmed.startsWith('/') ? '' : '/'}$trimmed';
           }
           return trimmed;
         }

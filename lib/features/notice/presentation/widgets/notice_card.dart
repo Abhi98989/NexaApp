@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -36,8 +37,8 @@ class _NoticeCardState extends State<NoticeCard>
   String _resolveUrl(String? url) {
     if (url == null || url.isEmpty) return '';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    if (url.startsWith('/')) return 'https://edu.thenexaedu.com$url';
-    return 'https://edu.thenexaedu.com/$url';
+    if (url.startsWith('/')) return '${ApiEndpoints.origin}$url';
+    return '${ApiEndpoints.origin}/$url';
   }
 
   Color _getCategoryColor(String category) {

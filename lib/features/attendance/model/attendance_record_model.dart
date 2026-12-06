@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 enum AttendanceStatus {
   present,
   absent,
@@ -101,7 +102,7 @@ class AttendanceRecordModel {
     if (rawAvatarUrl != null &&
         rawAvatarUrl.isNotEmpty &&
         !rawAvatarUrl.startsWith('http')) {
-      rawAvatarUrl = 'https://edu.thenexaedu.com$rawAvatarUrl';
+      rawAvatarUrl = '${ApiEndpoints.origin}$rawAvatarUrl';
     }
 
     LeaveInfoModel? leave;

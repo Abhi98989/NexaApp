@@ -38,9 +38,10 @@ class StudentAssignmentService {
   /// Upload a file to the server and get its metadata
   Future<Map<String, dynamic>> uploadFile(String filePath) async {
     final response = await _httpHelper.uploadFile(
-      ApiEndpoints.fileUploadResource,
+      ApiEndpoints.fileUploadHomework,
       filePath,
       fieldName: 'file',
+      fields: const {'folder': 'student'},
     );
 
     if (response.isSuccess && response.data != null) {

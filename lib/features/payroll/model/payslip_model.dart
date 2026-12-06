@@ -22,16 +22,20 @@ class PayslipModel {
   double get netSalary => basicSalary + allowances - deductions;
 
   factory PayslipModel.fromJson(Map<String, dynamic> json) {
+    double parseNum(dynamic v) =>
+        v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0.0;
     return PayslipModel(
-      id: json['id'] ?? '',
-      userId: json['userId'] ?? '',
-      month: json['month'] ?? '',
-      basicSalary: (json['basicSalary'] ?? 0).toDouble(),
-      allowances: (json['allowances'] ?? 0).toDouble(),
-      deductions: (json['deductions'] ?? 0).toDouble(),
-      status: json['status'] ?? 'Pending',
+      id: (json['id'] ?? '').toString(),
+      userId: (json['userId'] ?? json['user_id'] ?? '').toString(),
+      month: (json['month'] ?? '').toString(),
+      basicSalary: parseNum(json['basicSalary'] ?? json['basic_salary']),
+      allowances: parseNum(json['allowances']),
+      deductions: parseNum(json['deductions']),
+      status: (json['status'] ?? 'Pending').toString(),
       issueDate:
-          DateTime.tryParse(json['issueDate']?.toString() ?? '') ??
+          DateTime.tryParse(
+            (json['issueDate'] ?? json['issue_date'])?.toString() ?? '',
+          ) ??
           DateTime.now(),
     );
   }

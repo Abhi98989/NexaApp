@@ -1,3 +1,4 @@
+import 'package:sikshya_nexa/core/constants/api_endpoints.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -67,12 +68,12 @@ class _ShareNoticeBottomSheetState extends State<ShareNoticeBottomSheet> {
   String _resolveUrl(String? url) {
     if (url == null || url.isEmpty) return '';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    if (url.startsWith('/')) return 'https://edu.thenexaedu.com$url';
-    return 'https://edu.thenexaedu.com/$url';
+    if (url.startsWith('/')) return '${ApiEndpoints.origin}$url';
+    return '${ApiEndpoints.origin}/$url';
   }
 
   void _copyLink() {
-    final link = 'https://edu.thenexaedu.com/notices/${widget.notice.id}';
+    final link = '${ApiEndpoints.origin}/notices/${widget.notice.id}';
     Clipboard.setData(ClipboardData(text: link));
     Navigator.pop(context);
     AppSnackbar.showSuccess(context, 'Notice web link copied to clipboard.');
