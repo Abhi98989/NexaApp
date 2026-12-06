@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +17,7 @@ class SessionCleanupService {
 
   static VoidCallback? onSessionExpired;
   static Completer<void>? _unauthLock;
+  static final ValueNotifier<int> sessionEpoch = ValueNotifier<int>(0);
 
   static const List<String> _preservedQueueKeysOnExpiry = [
     'last_user_id',
@@ -69,12 +71,17 @@ class SessionCleanupService {
     // Security: clear disk & RAM image caches on logout so shared devices never leak
     // previous user's private avatars, chat attachments, or documents.
     try {
-      await CachedNetworkImageProvider.defaultCacheManager.emptyCache();
+      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+        await CachedNetworkImageProvider.defaultCacheManager.emptyCache();
+      }
       PaintingBinding.instance.imageCache.clear();
       PaintingBinding.instance.imageCache.clearLiveImages();
     } catch (e) {
       debugPrint('[SessionCleanupService] Image cache cleanup error: $e');
     }
+
+    // Increment session epoch so MultiProvider disposes & recreates all providers cleanly
+    sessionEpoch.value++;
   }
 
   static bool _hasActiveSession() {

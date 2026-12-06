@@ -54,22 +54,26 @@ class AuthRepoImpl implements AuthRepo {
       final innerData = resData['data'] is Map<String, dynamic>
           ? resData['data'] as Map<String, dynamic>
           : resData;
-      final String? token =
-          innerData['refreshToken']?.toString() ??
+      final String? accessToken =
+          innerData['accessToken']?.toString() ??
           innerData['token']?.toString() ??
           innerData['sessionToken']?.toString() ??
           innerData['jwt']?.toString() ??
           innerData['session']?.toString() ??
           innerData['nexa_session']?.toString() ??
-          innerData['accessToken']?.toString() ??
-          resData['refreshToken']?.toString() ??
-          resData['token']?.toString() ??
-          resData['accessToken']?.toString();
+          resData['accessToken']?.toString() ??
+          resData['token']?.toString();
+      final String? refreshToken =
+          innerData['refreshToken']?.toString() ??
+          resData['refreshToken']?.toString();
 
-      if (token != null && token.isNotEmpty) {
-        await _storage.write('token', token);
-        await _storage.write('nexa_refresh_token', token);
-        await _storage.write('nexa_session', token);
+      if (accessToken != null && accessToken.isNotEmpty) {
+        await _storage.write('token', accessToken);
+        await _storage.write('nexa_access_token', accessToken);
+        await _storage.write('nexa_session', accessToken);
+      }
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _storage.write('nexa_refresh_token', refreshToken);
       }
 
       UserModel user;
@@ -189,7 +193,8 @@ class AuthRepoImpl implements AuthRepo {
     final response = await _httpHelper.get(ApiEndpoints.profile);
     if (response.isSuccess && response.data != null) {
       final resData = response.data;
-      if (resData is Map<String, dynamic> && resData['data'] != null) {
+      if (resData is Map<String, dynamic> &&
+          resData['data'] is Map<String, dynamic>) {
         final data = resData['data'] as Map<String, dynamic>;
         var user = UserModel.fromJson(data);
 

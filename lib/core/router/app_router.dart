@@ -194,28 +194,36 @@ class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     if (!_publicRoutes.contains(settings.name)) {
       final context = appNavigatorKey.currentContext;
-      if (context != null) {
-        try {
-          final authProvider = Provider.of<AuthProvider>(
-            context,
-            listen: false,
+      if (context == null) {
+        return MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+          settings: const RouteSettings(name: login),
+        );
+      }
+      try {
+        final authProvider = Provider.of<AuthProvider>(
+          context,
+          listen: false,
+        );
+        if (!authProvider.isAuthenticated) {
+          return MaterialPageRoute(
+            builder: (_) => const LoginScreen(),
+            settings: const RouteSettings(name: login),
           );
-          if (!authProvider.isAuthenticated) {
-            return MaterialPageRoute(
-              builder: (_) => const LoginScreen(),
-              settings: const RouteSettings(name: login),
-            );
-          }
-          if (!_isRouteAllowedForRole(settings.name, authProvider.userRole) ||
-              !_isRouteAllowedForPermissions(settings.name, authProvider)) {
-            return MaterialPageRoute(
-              builder: (_) => const DashboardScreen(),
-              settings: const RouteSettings(name: dashboard),
-            );
-          }
-        } catch (e) {
-          debugPrint('[AppRouter] Auth guard check failed: $e');
         }
+        if (!_isRouteAllowedForRole(settings.name, authProvider.userRole) ||
+            !_isRouteAllowedForPermissions(settings.name, authProvider)) {
+          return MaterialPageRoute(
+            builder: (_) => const DashboardScreen(),
+            settings: const RouteSettings(name: dashboard),
+          );
+        }
+      } catch (e) {
+        debugPrint('[AppRouter] Auth guard check failed (failing closed): $e');
+        return MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+          settings: const RouteSettings(name: login),
+        );
       }
     }
 

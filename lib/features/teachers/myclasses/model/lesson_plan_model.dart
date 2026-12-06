@@ -239,18 +239,25 @@ class ClassLessonPlanResponse {
     List<LessonPlanChapterModel> chaptersList = [];
     if (json['chapters'] is List) {
       chaptersList = (json['chapters'] as List)
-          .map((c) => LessonPlanChapterModel.fromJson(c as Map<String, dynamic>))
+          .whereType<Map>()
+          .map((c) => LessonPlanChapterModel.fromJson(Map<String, dynamic>.from(c)))
           .toList();
     }
 
     List<Map<String, dynamic>> otherSubs = [];
     if (json['otherSubjects'] is List) {
-      otherSubs = List<Map<String, dynamic>>.from(json['otherSubjects']);
+      otherSubs = (json['otherSubjects'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
 
     List<Map<String, dynamic>> todayPlans = [];
     if (json['todaysPlan'] is List) {
-      todayPlans = List<Map<String, dynamic>>.from(json['todaysPlan']);
+      todayPlans = (json['todaysPlan'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
 
     return ClassLessonPlanResponse(

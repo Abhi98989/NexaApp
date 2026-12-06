@@ -17,8 +17,8 @@ class UiHelpers {
       connectTimeout: const Duration(seconds: 15),
       sendTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
-      followRedirects: true,
-      maxRedirects: 5,
+      followRedirects: false,
+      maxRedirects: 0,
     ),
   );
 

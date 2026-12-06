@@ -287,6 +287,7 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                   ),
                   onPressed: () async {
                     await _cameraController.toggleTorch();
+                    if (!mounted) return;
                     setState(() => _isTorchOn = !_isTorchOn);
                   },
                 ),

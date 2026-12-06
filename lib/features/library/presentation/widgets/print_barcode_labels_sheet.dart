@@ -259,6 +259,7 @@ class _PrintBarcodeLabelsSheetState extends State<PrintBarcodeLabelsSheet> {
     );
     if (mounted) {
       final saved = await LibraryPrinterService.getSavedPrinter();
+      if (!mounted) return;
       setState(() {
         _savedPrinter = saved;
         if (chosen != null) {

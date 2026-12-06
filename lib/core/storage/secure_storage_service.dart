@@ -55,6 +55,20 @@ class SecureStorageService {
     _memory.clear();
     try {
       await _secureStorage.deleteAll();
-    } catch (_) {}
+    } catch (_) {
+      // Fallback: attempt individual deletion of sensitive keys
+      for (final k in const [
+        'token',
+        'nexa_access_token',
+        'nexa_refresh_token',
+        'nexa_session',
+        'saved_cookies',
+        'cached_auth_user',
+      ]) {
+        try {
+          await _secureStorage.delete(key: k);
+        } catch (_) {}
+      }
+    }
   }
 }

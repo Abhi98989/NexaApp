@@ -35,6 +35,7 @@ import 'features/admin/sms/provider/sms_gateway_relay_provider.dart';
 import 'features/admin/teachers/provider/admin_teacher_provider.dart';
 import 'features/admin/attendance/provider/admin_attendance_provider.dart';
 import 'core/services/network_connectivity_service.dart';
+import 'core/services/session_cleanup_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -43,8 +44,12 @@ class NexaEduApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
+    return ValueListenableBuilder<int>(
+      valueListenable: SessionCleanupService.sessionEpoch,
+      builder: (context, epoch, _) {
+        return MultiProvider(
+          key: ValueKey<String>('session_$epoch'),
+          providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
         ChangeNotifierProvider(create: (_) => ExamProvider()),
@@ -86,6 +91,8 @@ class NexaEduApp extends StatelessWidget {
         onGenerateRoute: AppRouter.onGenerateRoute,
         initialRoute: AppRouter.splash,
       ),
+        );
+      },
     );
   }
 }

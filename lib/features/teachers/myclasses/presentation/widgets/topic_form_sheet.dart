@@ -373,6 +373,7 @@ class _TopicFormSheetState extends State<TopicFormSheet> {
                       child: InkWell(
                         onTap: () async {
                           final picked = await _pickDate(_plannedDate);
+                          if (!mounted) return;
                           if (picked != null) {
                             setState(() => _plannedDate = picked);
                           }
@@ -432,6 +433,7 @@ class _TopicFormSheetState extends State<TopicFormSheet> {
                       child: InkWell(
                         onTap: () async {
                           final picked = await _pickDate(_actualDate);
+                          if (!mounted) return;
                           if (picked != null) {
                             setState(() => _actualDate = picked);
                           }

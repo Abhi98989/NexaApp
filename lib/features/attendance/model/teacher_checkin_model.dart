@@ -264,21 +264,22 @@ class TeacherCheckInDataModel {
 
   factory TeacherCheckInDataModel.fromJson(Map<String, dynamic> json) {
     return TeacherCheckInDataModel(
-      todayRecord: json['todayRecord'] != null
+      todayRecord: json['todayRecord'] is Map<String, dynamic>
           ? TeacherCheckInRecordModel.fromJson(
               json['todayRecord'] as Map<String, dynamic>,
             )
           : null,
-      summary: json['summary'] != null
+      summary: json['summary'] is Map<String, dynamic>
           ? TeacherAttendanceSummaryModel.fromJson(
               json['summary'] as Map<String, dynamic>,
             )
           : const TeacherAttendanceSummaryModel(),
       history: json['history'] is List
           ? (json['history'] as List)
+                .whereType<Map>()
                 .map(
                   (e) => TeacherAttendanceHistoryItemModel.fromJson(
-                    e as Map<String, dynamic>,
+                    Map<String, dynamic>.from(e),
                   ),
                 )
                 .toList()

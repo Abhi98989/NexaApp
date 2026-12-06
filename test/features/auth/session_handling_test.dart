@@ -38,7 +38,7 @@ void main() {
     });
 
     test(
-      'THttpHelper.processSetCookie preserves nexa_refresh_token in token key even when nexa_access_token is present',
+      'THttpHelper.processSetCookie stores nexa_access_token in token key and preserves nexa_refresh_token separately',
       () async {
         final helper = THttpHelper();
 
@@ -48,11 +48,13 @@ void main() {
 
         final secure = SecureStorageService();
         expect(secure.read('nexa_refresh_token'), 'real_refresh_tok_123');
-        expect(secure.read('token'), 'real_refresh_tok_123');
+        expect(secure.read('nexa_access_token'), 'short_lived_15m');
+        expect(secure.read('token'), 'short_lived_15m');
 
-        // Subsequent response rotating only nexa_access_token must not overwrite refresh token
+        // Subsequent response rotating only nexa_access_token must update token without clobbering refresh token
         await helper.processSetCookie('nexa_access_token=rotated_15m; Path=/');
-        expect(secure.read('token'), 'real_refresh_tok_123');
+        expect(secure.read('token'), 'rotated_15m');
+        expect(secure.read('nexa_access_token'), 'rotated_15m');
         expect(secure.read('nexa_refresh_token'), 'real_refresh_tok_123');
       },
     );

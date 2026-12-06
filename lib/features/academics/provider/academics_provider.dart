@@ -25,7 +25,7 @@ class AcademicsProvider with ChangeNotifier {
     try {
       _lessonPlans = await _repository.fetchLessonPlans(classId);
     } catch (e) {
-      debugPrint("Error loading lesson plans: \$e");
+      debugPrint("Error loading lesson plans: $e");
     } finally {
       _isLoadingLessons = false;
       notifyListeners();
@@ -45,7 +45,7 @@ class AcademicsProvider with ChangeNotifier {
       }
       return false;
     } catch (e) {
-      debugPrint("Error creating lesson plan: \$e");
+      debugPrint("Error creating lesson plan: $e");
       return false;
     } finally {
       _isLoadingLessons = false;
@@ -60,7 +60,7 @@ class AcademicsProvider with ChangeNotifier {
     try {
       _syllabusList = await _repository.fetchSyllabusProgress(classId);
     } catch (e) {
-      debugPrint("Error loading syllabus: \$e");
+      debugPrint("Error loading syllabus: $e");
     } finally {
       _isLoadingSyllabus = false;
       notifyListeners();

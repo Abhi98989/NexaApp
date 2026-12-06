@@ -188,15 +188,6 @@ class _AssignedExamsListScreenState extends State<AssignedExamsListScreen> {
             letterSpacing: 0,
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.filter_alt_outlined,
-              color: AppColors.deepForest,
-            ),
-            onPressed: () {},
-          ),
-        ],
       ),
       body: bodyContent,
     );

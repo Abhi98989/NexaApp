@@ -31,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     final identifier = _identifierController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
 
     if (identifier.isEmpty || password.isEmpty) {
       AppSnackbar.showError(

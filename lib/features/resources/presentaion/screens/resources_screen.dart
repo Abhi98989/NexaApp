@@ -87,14 +87,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       return;
     }
 
-    String fullUrl = resource.fileUrl!;
-    if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
-      if (fullUrl.startsWith('/')) {
-        fullUrl = 'https://edu.thenexaedu.com$fullUrl';
-      } else {
-        fullUrl = '${ApiEndpoints.baseUrl}/$fullUrl';
-      }
-    }
+    final String fullUrl = ApiEndpoints.resolveUrl(resource.fileUrl!);
 
     await _provider.recordView(resource.id);
 
@@ -142,14 +135,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       return;
     }
 
-    String fullUrl = resource.fileUrl!;
-    if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
-      if (fullUrl.startsWith('/')) {
-        fullUrl = 'https://edu.thenexaedu.com$fullUrl';
-      } else {
-        fullUrl = '${ApiEndpoints.baseUrl}/$fullUrl';
-      }
-    }
+    final String fullUrl = ApiEndpoints.resolveUrl(resource.fileUrl!);
 
     await _provider.recordDownload(resource.id);
     if (mounted) {

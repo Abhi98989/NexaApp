@@ -52,7 +52,7 @@ class ApiEndpoints {
       '/teacher/classes/$assignmentId/lesson-plan';
   static const teacherAddTopic = '/teacher/classes/topics';
   static const teacherStudents = '/teacher/students';
-  static const teacherAttendance = '/teacher/attendance';
+  static const teacherAttendance = '/teacher/attendance/records';
   static const teacherAttendanceAssignments = '/teacher/attendance/assignments';
   static const teacherAttendanceRecords = '/teacher/attendance/records';
   static const teacherAttendanceCheckIn = '/teacher/attendance/check-in';
@@ -111,7 +111,7 @@ class ApiEndpoints {
   static const adminResourceCategories = '/school-admin/resources/categories';
   static const adminAttendance = '/school-admin/attendance';
   static const adminAttendanceDashboard = '/school-admin/attendance/dashboard';
-  static const adminAttendanceOverview = '/school-admin/attendance/overview';
+  static const adminAttendanceOverview = '/school-admin/attendance/dashboard';
   static const adminStudentAttendanceReport =
       '/school-admin/students/attendance/report';
   static const adminTeacherAttendanceReport =

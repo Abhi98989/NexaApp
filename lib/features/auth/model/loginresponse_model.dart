@@ -63,7 +63,7 @@ class Data {
   });
 
   factory Data.fromJson(Map<String, dynamic> json) {
-    final rawRole = (json["accountType"] ?? json["account_type"] ?? json["role"] ?? json["roleCode"] ?? "SCHOOL_ADMIN").toString().toUpperCase();
+    final rawRole = (json["accountType"] ?? json["account_type"] ?? json["role"] ?? json["roleCode"] ?? "").toString().trim().toUpperCase();
 
     return Data(
       userId: (json["userId"] ?? json["user_id"] ?? json["id"] ?? json["_id"] ?? "").toString(),
@@ -101,7 +101,7 @@ class Institution {
   });
 
   factory Institution.fromJson(Map<String, dynamic> json) {
-    final role = (json["roleCode"] ?? json["role_code"] ?? json["role"] ?? json["accountType"] ?? "SCHOOL_ADMIN").toString().toUpperCase();
+    final role = (json["roleCode"] ?? json["role_code"] ?? json["role"] ?? json["accountType"] ?? "").toString().trim().toUpperCase();
     final roleDisplay = role.contains("ADMIN")
         ? "School Admin"
         : (role.contains("TEACHER") ? "Teacher" : "Student");

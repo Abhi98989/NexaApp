@@ -487,6 +487,7 @@ class _ChapterFormSheetState extends State<ChapterFormSheet> {
                       child: InkWell(
                         onTap: () async {
                           final picked = await _pickDate(_startDate);
+                          if (!mounted) return;
                           if (picked != null) {
                             setState(() {
                               _startDate = picked;
@@ -575,6 +576,7 @@ class _ChapterFormSheetState extends State<ChapterFormSheet> {
                           final picked = await _pickDate(
                             _endDate ?? _startDate,
                           );
+                          if (!mounted) return;
                           if (picked != null) {
                             setState(() {
                               _endDate = picked;

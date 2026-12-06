@@ -16,17 +16,29 @@ class THttpHelper {
   final SecureStorageService _secureStorage = SecureStorageService();
   static Completer<bool>? _refreshLock;
 
-  /// Returns true only when [url] targets the configured API host.
+  /// Returns true only when [url] targets the configured API host over HTTPS
+  /// (or HTTP in non-release mode for custom/local dev servers only).
   static bool isTrustedApiHost(String url, {String? customBaseUrl}) {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return false;
     final apiHost = Uri.parse(ApiEndpoints.baseUrl).host;
-    if (uri.host == apiHost || uri.host == 'edu.thenexaedu.com') return true;
+    final isLocalDevHost =
+        uri.host == 'localhost' ||
+        uri.host == '127.0.0.1' ||
+        uri.host == '10.0.2.2';
+    final isHttps = uri.scheme.toLowerCase() == 'https';
+    final isHttp = uri.scheme.toLowerCase() == 'http';
+
+    if (uri.host == apiHost || uri.host == 'edu.thenexaedu.com') {
+      return isHttps || (!kReleaseMode && isHttp && isLocalDevHost);
+    }
     if (!kReleaseMode && customBaseUrl != null && customBaseUrl.isNotEmpty) {
-      final customHost = Uri.tryParse(customBaseUrl)?.host;
+      final customUri = Uri.tryParse(customBaseUrl);
+      final customHost = customUri?.host;
       if (customHost != null &&
           customHost.isNotEmpty &&
-          uri.host == customHost) {
+          uri.host == customHost &&
+          (isHttps || isHttp)) {
         return true;
       }
     }
@@ -45,7 +57,7 @@ class THttpHelper {
     final secure = SecureStorageService();
     final savedCookies = secure.read('saved_cookies');
     final token = [
-      secure.read('nexa_refresh_token'),
+      secure.read('nexa_access_token'),
       secure.read('token'),
       secure.read('nexa_session'),
     ].firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null);
@@ -54,7 +66,7 @@ class THttpHelper {
     if (savedCookies != null && savedCookies.isNotEmpty) {
       cookieHeader = savedCookies;
     } else if (token != null) {
-      cookieHeader = 'nexa_refresh_token=$token; nexa_session=$token';
+      cookieHeader = 'nexa_access_token=$token; nexa_session=$token';
     }
 
     if (token == null && cookieHeader.isEmpty) return null;
@@ -89,7 +101,7 @@ class THttpHelper {
     final savedCookies = includeAuth ? await readSecure('saved_cookies') : null;
     final token = includeAuth
         ? firstNonEmpty([
-            await readSecure('nexa_refresh_token'),
+            await readSecure('nexa_access_token'),
             await readSecure('token'),
             await readSecure('nexa_session'),
           ])
@@ -99,7 +111,7 @@ class THttpHelper {
     if (savedCookies != null && savedCookies.isNotEmpty) {
       cookieHeader = savedCookies;
     } else if (token != null) {
-      cookieHeader = 'nexa_refresh_token=$token; nexa_session=$token';
+      cookieHeader = 'nexa_access_token=$token; nexa_session=$token';
     }
 
     return {
@@ -147,7 +159,7 @@ class THttpHelper {
         .join('; ');
     await _secureStorage.write('saved_cookies', newCookieString);
     final primaryToken =
-        cookieJar['nexa_refresh_token'] ?? cookieJar['nexa_session'];
+        cookieJar['nexa_access_token'] ?? cookieJar['nexa_session'];
     if (primaryToken != null && primaryToken.isNotEmpty) {
       await _secureStorage.write('token', primaryToken);
     }
@@ -233,10 +245,18 @@ class THttpHelper {
         try {
           final decoded = json.decode(res.body);
           final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
-          final refreshedToken = data is Map ? data['token']?.toString() : null;
+          final refreshedToken = data is Map
+              ? (data['accessToken'] ?? data['token'])?.toString()
+              : null;
+          final newRefreshToken = data is Map
+              ? data['refreshToken']?.toString()
+              : null;
           if (refreshedToken != null && refreshedToken.isNotEmpty) {
             await _secureStorage.write('token', refreshedToken);
-            await _secureStorage.write('nexa_refresh_token', refreshedToken);
+            await _secureStorage.write('nexa_access_token', refreshedToken);
+          }
+          if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
+            await _secureStorage.write('nexa_refresh_token', newRefreshToken);
           }
         } catch (_) {}
         ok = true;
@@ -339,20 +359,40 @@ class THttpHelper {
       request.headers.addAll(rawHeaders);
       request.files.add(await http.MultipartFile.fromPath(fieldName, filePath));
 
-      final streamedResponse = await request.send().timeout(
+      var streamedResponse = await request.send().timeout(
         const Duration(seconds: 60),
       );
-      final response = await http.Response.fromStream(
+      var response = await http.Response.fromStream(
         streamedResponse,
       ).timeout(const Duration(seconds: 60));
+
+      final hadAuthHeaders =
+          rawHeaders.containsKey('Authorization') ||
+          rawHeaders.containsKey('Cookie');
+
+      if (response.statusCode == 401 && hadAuthHeaders) {
+        final refreshed = await _tryRefreshSession();
+        if (refreshed) {
+          final retryHeaders = await getHeaders(url: url);
+          retryHeaders.remove('Content-Type');
+          final retryRequest = http.MultipartRequest('POST', Uri.parse(url));
+          retryRequest.headers.addAll(retryHeaders);
+          retryRequest.files.add(
+            await http.MultipartFile.fromPath(fieldName, filePath),
+          );
+          streamedResponse = await retryRequest.send().timeout(
+            const Duration(seconds: 60),
+          );
+          response = await http.Response.fromStream(
+            streamedResponse,
+          ).timeout(const Duration(seconds: 60));
+        }
+      }
 
       if (isTrustedApiHost(url, customBaseUrl: getCustomBaseUrl())) {
         await processSetCookie(response.headers['set-cookie']);
       }
 
-      final hadAuthHeaders =
-          rawHeaders.containsKey('Authorization') ||
-          rawHeaders.containsKey('Cookie');
       final result = handleResponse(
         response,
         endpoint: endpoint,
@@ -385,9 +425,24 @@ class THttpHelper {
       if (kDebugMode) {
         log('THttpHelper Download: $url');
       }
-      final response = await http
+      var response = await http
           .get(Uri.parse(url), headers: rawHeaders)
           .timeout(const Duration(seconds: 30));
+
+      final hadAuthHeaders =
+          rawHeaders.containsKey('Authorization') ||
+          rawHeaders.containsKey('Cookie');
+      if (response.statusCode == 401 && hadAuthHeaders) {
+        final refreshed = await _tryRefreshSession();
+        if (refreshed) {
+          final retryHeaders = await getHeaders(url: url);
+          retryHeaders.remove('Content-Type');
+          retryHeaders['Accept'] = '*/*';
+          response = await http
+              .get(Uri.parse(url), headers: retryHeaders)
+              .timeout(const Duration(seconds: 30));
+        }
+      }
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final file = File(savePath);
