@@ -280,7 +280,7 @@ class _ManageLeaveScreenState extends State<ManageLeaveScreen>
           ),
         ],
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { remarksController.dispose(); }));
   }
 
   @override

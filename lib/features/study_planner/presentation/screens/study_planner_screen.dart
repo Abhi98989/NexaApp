@@ -1599,7 +1599,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen>
           );
         },
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { titleCtrl.dispose(); descCtrl.dispose(); subjectCtrl.dispose(); }));
   }
 
   void _showAddNoteSheet(
@@ -1966,6 +1966,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen>
           );
         },
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { titleCtrl.dispose(); contentCtrl.dispose(); subjectCtrl.dispose(); }));
   }
 }

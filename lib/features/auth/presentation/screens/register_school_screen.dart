@@ -42,9 +42,9 @@ class _RegisterSchoolScreenState extends State<RegisterSchoolScreen> {
       return;
     }
 
-    AppSnackbar.showSuccess(
+    AppSnackbar.showInfo(
       context,
-      'School registration application submitted for "$schoolName"!',
+      'School onboarding is handled via support@thenexaedu.com. Please contact our team to activate "$schoolName".',
     );
 
     Navigator.pushReplacementNamed(context, AppRouter.login);

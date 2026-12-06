@@ -109,7 +109,7 @@ class _ReservationsQueueTabState extends State<ReservationsQueueTab> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { reasonCtrl.dispose(); }));
   }
 
   @override

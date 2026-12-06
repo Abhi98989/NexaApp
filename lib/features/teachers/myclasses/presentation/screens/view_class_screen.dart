@@ -315,7 +315,7 @@ class _ViewClassScreenState extends State<ViewClassScreen> {
           ],
         ),
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { titleCtrl.dispose(); descCtrl.dispose(); periodsCtrl.dispose(); }));
   }
 
   @override

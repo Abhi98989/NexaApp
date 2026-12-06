@@ -12,6 +12,7 @@ import 'package:sikshya_nexa/core/storage/secure_storage_service.dart';
 import 'package:sikshya_nexa/features/attendance/model/attendance_record_model.dart';
 import 'package:sikshya_nexa/features/attendance/service/attendance_service.dart';
 import 'package:sikshya_nexa/features/attendance/service/attendance_sync_service.dart';
+import 'package:sikshya_nexa/shared/enums/user_role.dart';
 
 class _UnauthorizedAttendanceService extends AttendanceService {
   @override
@@ -233,6 +234,38 @@ void main() {
           sectionId: 'sec_a',
         );
         expect(secA.map((e) => e.studentId).toList(), ['s1']);
+      },
+    );
+
+    test(
+      'UserRole.fromApi preserves unknown future backend roles dynamically without demoting to student',
+      () {
+        final warden = UserRole.fromApi(
+          roleCode: 'HOSTEL_WARDEN',
+          roleName: 'Hostel Warden',
+          accountType: 'INSTITUTION_USER',
+        );
+        expect(warden.code, 'HOSTEL_WARDEN');
+        expect(warden.label, 'Hostel Warden');
+        expect(warden.isStaffOrAdmin, isTrue);
+        expect(warden.isStudent, isFalse);
+
+        final customWithoutLabel = UserRole.fromApi(
+          roleCode: 'EXAM_CONTROLLER',
+          accountType: 'INSTITUTION_USER',
+        );
+        expect(customWithoutLabel.code, 'EXAM_CONTROLLER');
+        expect(customWithoutLabel.label, 'Exam Controller');
+        expect(customWithoutLabel.isStaffOrAdmin, isTrue);
+
+        final principal = UserRole.fromApi(
+          roleCode: 'PRINCIPAL',
+          roleName: 'Principal',
+          accountType: 'INSTITUTION_USER',
+        );
+        expect(principal, UserRole.schoolAdmin);
+        expect(principal.label, 'Principal');
+        expect(principal.isAdmin, isTrue);
       },
     );
   });

@@ -21,69 +21,8 @@ class _ExamAttendanceScreenState extends State<ExamAttendanceScreen> {
   @override
   void initState() {
     super.initState();
-    // Initialize mock students for this specific duty class
-    _students = [
-      StudentExamMarkModel(
-        id: 's1',
-        name: 'Aarav Sharma',
-        rollNo: '1',
-        imageUrl: 'https://i.pravatar.cc/150?img=11',
-      ),
-      StudentExamMarkModel(
-        id: 's2',
-        name: 'Aarya Patel',
-        rollNo: '2',
-        imageUrl: 'https://i.pravatar.cc/150?img=5',
-      ),
-      StudentExamMarkModel(
-        id: 's3',
-        name: 'Bikash Thapa',
-        rollNo: '3',
-        imageUrl: 'https://i.pravatar.cc/150?img=12',
-      ),
-      StudentExamMarkModel(
-        id: 's4',
-        name: 'Chanda Rai',
-        rollNo: '4',
-        imageUrl: 'https://i.pravatar.cc/150?img=9',
-      ),
-      StudentExamMarkModel(
-        id: 's5',
-        name: 'Dipesh Shrestha',
-        rollNo: '5',
-        imageUrl: 'https://i.pravatar.cc/150?img=13',
-      ),
-      StudentExamMarkModel(
-        id: 's6',
-        name: 'Esha Karki',
-        rollNo: '6',
-        imageUrl: 'https://i.pravatar.cc/150?img=14',
-      ),
-      StudentExamMarkModel(
-        id: 's7',
-        name: 'Gaurav Magar',
-        rollNo: '7',
-        imageUrl: 'https://i.pravatar.cc/150?img=15',
-      ),
-      StudentExamMarkModel(
-        id: 's8',
-        name: 'Hari Bista',
-        rollNo: '8',
-        imageUrl: 'https://i.pravatar.cc/150?img=16',
-      ),
-      StudentExamMarkModel(
-        id: 's9',
-        name: 'Isha Gurung',
-        rollNo: '9',
-        imageUrl: 'https://i.pravatar.cc/150?img=17',
-      ),
-      StudentExamMarkModel(
-        id: 's10',
-        name: 'Janak Joshi',
-        rollNo: '10',
-        imageUrl: 'https://i.pravatar.cc/150?img=18',
-      ),
-    ];
+    // Duty roster starts empty until loaded from backend exam duty roster endpoint
+    _students = [];
   }
 
   void _setStatus(int index, String status) {

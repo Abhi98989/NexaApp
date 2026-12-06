@@ -495,7 +495,7 @@ class _BookFormSheetState extends State<BookFormSheet> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { titleCtrl.dispose(); authorCtrl.dispose(); copiesCtrl.dispose(); }));
   }
 
   @override

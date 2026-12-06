@@ -1543,7 +1543,7 @@ class _StudentAssignmentScreenState extends State<StudentAssignmentScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { textController.dispose(); }));
   }
 
   Widget _buildEmptyState() {

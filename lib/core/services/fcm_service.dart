@@ -801,8 +801,12 @@ class FCMService {
     return false;
   }
 
-  /// Registers the device FCM token with the backend database
+  static String? _lastRegisteredToken;
+  static bool _registeringToken = false;
+
+  /// Registers the device FCM token with the backend database (deduplicated per session)
   static Future<void> registerTokenWithBackend([String? token]) async {
+    if (_registeringToken) return;
     try {
       if (!_hasStoredSession()) {
         debugPrint(
@@ -816,6 +820,10 @@ class FCMService {
         debugPrint("⚠️ [FCMService] No FCM token available to register");
         return;
       }
+      if (_lastRegisteredToken == fcmToken) {
+        return;
+      }
+      _registeringToken = true;
       if (kDebugMode) {
         debugPrint(
           "📱 [FCMService] Registering FCM token with backend: ${_redactToken(fcmToken)}",
@@ -829,6 +837,7 @@ class FCMService {
         data: {'token': fcmToken, 'platform': platform},
       );
       if (response.isSuccess) {
+        _lastRegisteredToken = fcmToken;
         debugPrint("✅ [FCMService] Token registered successfully with backend");
       } else {
         debugPrint(
@@ -839,12 +848,15 @@ class FCMService {
       debugPrint(
         "⚠️ [FCMService] Failed to register FCM token with backend: $e",
       );
+    } finally {
+      _registeringToken = false;
     }
   }
 
   /// Unregisters the current device FCM token from the backend on logout
   /// so previous users never receive pushes on this device.
   static Future<void> unregisterTokenFromBackend() async {
+    _lastRegisteredToken = null;
     try {
       if (!_hasStoredSession()) return;
       if (!await ensureFirebaseReady()) return;

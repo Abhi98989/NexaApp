@@ -119,18 +119,18 @@ class AppRouter {
     forgotPassword,
   };
 
-  static const Set<UserRole> _adminOnlyRoles = {
+  static final Set<UserRole> _adminOnlyRoles = {
     UserRole.superAdmin,
     UserRole.schoolAdmin,
   };
 
-  static const Set<UserRole> _adminTeacherRoles = {
+  static final Set<UserRole> _adminTeacherRoles = {
     UserRole.superAdmin,
     UserRole.schoolAdmin,
     UserRole.teacher,
   };
 
-  static const Set<UserRole> _staffRoles = {
+  static final Set<UserRole> _staffRoles = {
     UserRole.superAdmin,
     UserRole.schoolAdmin,
     UserRole.teacher,
@@ -138,12 +138,12 @@ class AppRouter {
     UserRole.accountant,
   };
 
-  static const Set<UserRole> _studentParentRoles = {
+  static final Set<UserRole> _studentParentRoles = {
     UserRole.student,
     UserRole.parent,
   };
 
-  static const Map<String, Set<UserRole>> _routeRoleGuards = {
+  static final Map<String, Set<UserRole>> _routeRoleGuards = {
     adminTeachers: _adminTeacherRoles,
     adminTeacherProfile: _adminTeacherRoles,
     adminAttendance: _adminTeacherRoles,
@@ -179,7 +179,13 @@ class AppRouter {
   static bool _isRouteAllowedForRole(String? routeName, UserRole role) {
     final allowedRoles = _routeRoleGuards[routeName];
     if (allowedRoles == null) return true;
-    return allowedRoles.contains(role);
+    if (allowedRoles.contains(role)) return true;
+    // Dynamic custom staff roles from backend DB (e.g. HOSTEL_WARDEN, EXAM_CONTROLLER)
+    // automatically satisfy generic staff route guards; fine-grained access is enforced
+    // by `_routePermissionGuards` via backend `permissions[]`.
+    if (identical(allowedRoles, _staffRoles) && role.isStaffOrAdmin) return true;
+    if (identical(allowedRoles, _adminOnlyRoles) && role.isAdmin) return true;
+    return false;
   }
 
   static bool _isRouteAllowedForPermissions(

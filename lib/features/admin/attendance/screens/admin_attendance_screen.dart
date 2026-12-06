@@ -191,7 +191,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen>
           );
         },
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { remarksController.dispose(); }));
   }
 
   @override

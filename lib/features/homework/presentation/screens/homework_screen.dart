@@ -1006,7 +1006,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
           ],
         );
       },
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { marksController.dispose(); remarksController.dispose(); }));
   }
 
   void _openSubmissionsSheet(

@@ -75,8 +75,11 @@ class UserModel {
     this.permissions = const [],
   });
 
-  UserRole get role =>
-      UserRole.fromString(institution?.roleCode ?? accountType);
+  UserRole get role => UserRole.fromApi(
+    roleCode: institution?.roleCode,
+    roleName: institution?.roleName,
+    accountType: accountType,
+  );
 
   List<String> get effectivePermissions => permissions.isNotEmpty
       ? permissions

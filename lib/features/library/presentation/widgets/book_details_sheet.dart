@@ -124,7 +124,7 @@ class _BookDetailsSheetState extends State<BookDetailsSheet> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { countCtrl.dispose(); rackCtrl.dispose(); shelfCtrl.dispose(); }));
   }
 
   void _showReservationDialog() {
@@ -201,7 +201,7 @@ class _BookDetailsSheetState extends State<BookDetailsSheet> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { notesCtrl.dispose(); }));
   }
 
   void _showEditCopyDialog(LibraryBookCopyModel copy) {
@@ -406,7 +406,7 @@ class _BookDetailsSheetState extends State<BookDetailsSheet> {
           ],
         ),
       ),
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { rackCtrl.dispose(); shelfCtrl.dispose(); }));
   }
 
   @override

@@ -192,6 +192,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
         ];
+      default:
+        // Dynamic custom staff roles from backend DB use the staff/admin shell
+        return const [
+          NavigationDestination(icon: Icon(Icons.home_filled), label: 'Home'),
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            label: 'Students',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.campaign_outlined),
+            label: 'Feed',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_available_outlined),
+            label: 'Leaves',
+          ),
+          NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
+        ];
     }
   }
 

@@ -219,7 +219,7 @@ class _LessonPlanScreenState extends State<LessonPlanScreen> {
           ],
         );
       },
-    );
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { subjectController.dispose(); topicController.dispose(); descController.dispose(); }));
   }
 
   @override

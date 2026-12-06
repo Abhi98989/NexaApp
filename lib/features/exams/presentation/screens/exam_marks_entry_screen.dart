@@ -65,7 +65,7 @@ class _ExamMarksEntryScreenState extends State<ExamMarksEntryScreen> {
           ),
         ],
       ),
-    ).whenComplete(controller.dispose);
+    ).whenComplete(() => Future.delayed(const Duration(milliseconds: 300), () { controller.dispose(); })).whenComplete(controller.dispose);
   }
 
   @override
