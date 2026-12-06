@@ -366,10 +366,6 @@ class AppRouter {
           settings: settings,
         );
       case classChapters:
-        return MaterialPageRoute(
-          builder: (_) => const ClassChapterListScreen(),
-          settings: settings,
-        );
       case chapterDetails:
         return MaterialPageRoute(
           builder: (_) => const ClassChapterListScreen(),
