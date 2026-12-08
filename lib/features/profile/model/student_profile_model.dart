@@ -9,6 +9,9 @@ class StudentProfileModel {
   final String? program;
   final String? className;
   final String? sectionName;
+  final String? shiftName;
+  final String? academicYearId;
+  final String? academicYearName;
   final String? iemisCode;
   final String? rollNumber;
   final String? registrationNumber;
@@ -52,6 +55,9 @@ class StudentProfileModel {
     this.program,
     this.className,
     this.sectionName,
+    this.shiftName,
+    this.academicYearId,
+    this.academicYearName,
     this.iemisCode,
     this.rollNumber,
     this.registrationNumber,
@@ -94,6 +100,9 @@ class StudentProfileModel {
     if (className != null && className!.isNotEmpty) parts.add(className!);
     if (sectionName != null && sectionName!.isNotEmpty) {
       parts.add('Section $sectionName');
+    }
+    if (shiftName != null && shiftName!.isNotEmpty) {
+      parts.add(shiftName!);
     }
     return parts.join(' • ');
   }
@@ -259,6 +268,14 @@ class StudentProfileModel {
           json['className']?.toString() ?? json['class_name']?.toString(),
       sectionName:
           json['sectionName']?.toString() ?? json['section_name']?.toString(),
+      shiftName:
+          json['shiftName']?.toString() ?? json['shift_name']?.toString(),
+      academicYearId:
+          json['academicYearId']?.toString() ??
+          json['academic_year_id']?.toString(),
+      academicYearName:
+          json['academicYearName']?.toString() ??
+          json['academic_year_name']?.toString(),
       iemisCode:
           json['iemisCode']?.toString() ?? json['iemis_code']?.toString(),
       rollNumber:
